@@ -88,7 +88,7 @@ class MusicLibraryTest {
     secondSession.delete(restored);
 
     // Then
-    assertEquals("F:3", Files.readString(source));
+    assertEquals(SAVED_CONTENT, Files.readString(source));
     assertTrue(Files.exists(source));
     assertTrue(secondSession.listAll().isEmpty());
   }
