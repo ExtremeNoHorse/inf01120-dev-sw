@@ -4,6 +4,8 @@ import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import com.player.repository.Music;
 import com.player.repository.MusicRepository;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.Objects;
  */
 public final class MusicLibrary {
   private static final String TEXT_EXTENSION = ".txt";
+  private static final int SHORT_ID_LENGTH = 4;
 
   private final MusicRepository repository;
 
@@ -52,6 +55,28 @@ public final class MusicLibrary {
   }
 
   /**
+   * Reads a music directly from a text file.
+   *
+   * @param path the path to the text file
+   * @return the loaded music, or {@code null} if the path does not identify a file
+   * @throws TtmException if the file cannot be read
+   */
+  public Music getByPath(final Path path) throws TtmException {
+    if (path == null || !Files.exists(path)) {
+      return null;
+    }
+    if (path.getFileName() == null) {
+      return null;
+    }
+    try {
+      final String id = nameFromFile(path);
+      return new Music(id, defaultName(id), Files.readString(path));
+    } catch (final IOException e) {
+      throw new TtmException(ErrorCode.PERSISTENCE_FAILURE, "Erro ao ler o arquivo: " + path, e);
+    }
+  }
+
+  /**
    * Imports a text file as a new music named after the file.
    *
    * @param source the text file to import
@@ -59,7 +84,7 @@ public final class MusicLibrary {
    * @throws TtmException if the file cannot be read
    */
   public Music importFile(final Path source) {
-    final Music read = repository.getByPath(source);
+    final Music read = getByPath(source);
     if (read == null) {
       throw new TtmException(ErrorCode.MUSIC_NOT_FOUND, "Arquivo não encontrado: " + source);
     }
@@ -114,5 +139,9 @@ public final class MusicLibrary {
     return fileName.endsWith(TEXT_EXTENSION)
         ? fileName.substring(0, fileName.length() - TEXT_EXTENSION.length())
         : fileName;
+  }
+
+  private static String defaultName(final String id) {
+    return "Música " + id.substring(0, Math.min(id.length(), SHORT_ID_LENGTH));
   }
 }

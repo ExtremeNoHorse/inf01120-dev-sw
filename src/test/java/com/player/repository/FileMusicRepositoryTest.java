@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -116,33 +115,11 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenFile_whenGetByPath_thenReturnsMusic() throws IOException {
-    // Given
-    final Path filePath = tempDir.resolve("direct-file.txt");
-    Files.writeString(filePath, "Direct file content");
-
-    // When
-    final Music loaded = repository.getByPath(filePath);
-
-    // Then
-    assertNotNull(loaded);
-    assertEquals("direct-file", loaded.getId());
-    assertEquals("Direct file content", loaded.getContent());
-  }
-
-  @Test
   void givenNonExistentId_whenGetById_thenReturnsNull() {
     // Given & When & Then
     assertNull(repository.getById("does-not-exist"));
     assertNull(repository.getById(null));
     assertNull(repository.getById("  "));
-  }
-
-  @Test
-  void givenNonExistentPath_whenGetByPath_thenReturnsNull() {
-    // Given & When & Then
-    assertNull(repository.getByPath(null));
-    assertNull(repository.getByPath(tempDir.resolve("non-existent.txt")));
   }
 
   @Test
@@ -219,37 +196,6 @@ class FileMusicRepositoryTest {
 
     // Then
     assertTrue(Files.isDirectory(nestedDirectory));
-  }
-
-  @Test
-  void givenRootPath_whenLoaded_thenReturnsNull() {
-    // Given & When & Then
-    assertNull(repository.getByPath(tempDir.getRoot()));
-  }
-
-  @Test
-  void givenShortExtensionlessFile_whenLoaded_thenUsesShortName() throws IOException {
-    // Given
-    final Path filePath = tempDir.resolve("a");
-    Files.writeString(filePath, TEST_CONTENT);
-
-    // When
-    final Music loaded = repository.getByPath(filePath);
-
-    // Then
-    assertEquals("a", loaded.getId());
-    assertEquals("Música a", loaded.getName());
-    assertEquals(TEST_CONTENT, loaded.getContent());
-  }
-
-  @Test
-  void givenDirectoryPath_whenLoaded_thenThrowsPersistenceFailure() {
-    // When & Then
-    final TtmException exception =
-        assertThrows(TtmException.class, () -> repository.getByPath(tempDir));
-
-    // Then
-    assertEquals(ErrorCode.PERSISTENCE_FAILURE, exception.getCode());
   }
 
   @Test

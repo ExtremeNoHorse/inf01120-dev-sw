@@ -77,24 +77,6 @@ public final class FileMusicRepository implements MusicRepository {
     return readLibraryMusic(filePath);
   }
 
-  @Override
-  public Music getByPath(final Path path) {
-    return readExternalMusic(path);
-  }
-
-  private Music readExternalMusic(final Path path) {
-    try {
-      final Music music = readMusic(path);
-      if (music == null) {
-        return null;
-      }
-      restoreName(music, loadMetadata());
-      return music;
-    } catch (final IOException e) {
-      throw new TtmException(ErrorCode.PERSISTENCE_FAILURE, "Erro ao ler o arquivo: " + path, e);
-    }
-  }
-
   private Music readLibraryMusic(final Path path) {
     try {
       final Music music = readMusic(path);

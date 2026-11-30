@@ -1,6 +1,5 @@
 package com.player.repository;
 
-import java.nio.file.Path;
 import java.util.List;
 
 /** Interface defining CRUD operations for storing and retrieving {@link Music} instances. */
@@ -14,7 +13,7 @@ public interface MusicRepository {
   Music newMusic();
 
   /**
-   * Persists a {@link Music} object and overwrites its original text file when it was imported.
+   * Persists a {@link Music} object in the background persistence.
    *
    * @param music the music instance to save
    * @return the persisted {@link Music} instance
@@ -28,14 +27,6 @@ public interface MusicRepository {
    * @return the matching {@link Music} instance, or {@code null} if not found
    */
   Music getById(final String id);
-
-  /**
-   * Retrieves a {@link Music} instance by reading directly from a filesystem path.
-   *
-   * @param path the path to the text file
-   * @return the loaded {@link Music} instance, or {@code null} if file does not exist
-   */
-  Music getByPath(final Path path);
 
   /**
    * Lists all stored {@link Music} instances.
