@@ -78,7 +78,7 @@ public final class MusicLibrary {
    */
   public void saveContent(final Music music, final String content) {
     music.setContent(content);
-    repository.saveAndOverwriteSource(music);
+    repository.save(music);
   }
 
   /**

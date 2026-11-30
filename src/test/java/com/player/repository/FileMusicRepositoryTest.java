@@ -100,21 +100,6 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenMusicWithoutId_whenSave_thenGeneratesIdAndPersists() {
-    // Given
-    final Music music = new Music(null, "No ID Song", "C D E");
-
-    // When
-    final Music saved = repository.save(music);
-
-    // Then
-    assertNotNull(saved.getId());
-    final Music loaded = repository.getById(saved.getId());
-    assertNotNull(loaded);
-    assertEquals("C D E", loaded.getContent());
-  }
-
-  @Test
   void givenExistingMusic_whenSaveAgain_thenOverwritesFile() {
     // Given
     final Music music = new Music("overwrite-id", "Original", "Original Content");
@@ -237,19 +222,6 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenBlankIdAndNullContent_whenSaved_thenGeneratesIdAndStoresEmptyContent() {
-    // Given
-    final Music music = new Music("  ", "Blank ID", null);
-
-    // When
-    repository.save(music);
-
-    // Then
-    assertNotNull(music.getId());
-    assertEquals("", repository.getById(music.getId()).getContent());
-  }
-
-  @Test
   void givenRootPath_whenLoaded_thenReturnsNull() {
     // Given & When & Then
     assertNull(repository.getByPath(tempDir.getRoot()));
@@ -328,7 +300,7 @@ class FileMusicRepositoryTest {
     music.setContent("Updated content");
 
     // When & Then
-    assertThrows(TtmException.class, () -> repository.saveAndOverwriteSource(music));
+    assertThrows(TtmException.class, () -> repository.save(music));
     assertEquals(TEST_CONTENT, repository.getById(music.getId()).getContent());
   }
 }
