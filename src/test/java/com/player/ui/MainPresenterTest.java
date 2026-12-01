@@ -438,6 +438,8 @@ class MainPresenterTest {
 
   private static final class FakeEngine implements AudioEngine {
     private String played;
+    private String exportedPattern;
+    private Path exportedPath;
     private boolean paused;
     private boolean resumed;
     private boolean stopped;
@@ -483,6 +485,17 @@ class MainPresenterTest {
     @Override
     public boolean isActive() {
       return active;
+    }
+
+    @Override
+    public void exportMidi(final String patternStr, final Path targetPath) throws IOException {
+      exportedPattern = patternStr;
+      exportedPath = targetPath;
+      final Path parent = targetPath.getParent();
+      if (parent != null && !Files.exists(parent)) {
+        Files.createDirectories(parent);
+      }
+      Files.writeString(targetPath, patternStr);
     }
   }
 

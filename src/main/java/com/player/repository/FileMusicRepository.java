@@ -39,7 +39,20 @@ public final class FileMusicRepository implements MusicRepository {
     Objects.requireNonNull(directoryPath, "Directory path cannot be null");
     this.baseDir = Paths.get(directoryPath);
     try {
+      if (Files.exists(this.baseDir) && !Files.isDirectory(this.baseDir)) {
+        throw new TtmException(
+            ErrorCode.PERSISTENCE_FAILURE, "O caminho base não é um diretório: " + this.baseDir);
+      }
       if (!Files.exists(this.baseDir)) {
+        Path current = this.baseDir.toAbsolutePath().normalize();
+        while (current != null && !Files.exists(current)) {
+          current = current.getParent();
+        }
+        if (current != null && Files.exists(current) && !Files.isDirectory(current)) {
+          throw new TtmException(
+              ErrorCode.PERSISTENCE_FAILURE,
+              "Um componente do caminho base não é um diretório: " + current);
+        }
         Files.createDirectories(this.baseDir);
       }
     } catch (final IOException e) {

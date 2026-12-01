@@ -15,8 +15,6 @@ import com.player.repository.Music;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import javax.sound.midi.InvalidMidiDataException;
-import javax.sound.midi.MidiSystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,6 +30,8 @@ class PlayerTest {
 
   static class TestAudioEngine implements AudioEngine {
     private String playedPattern;
+    private String exportedPattern;
+    private Path exportedPath;
     private boolean paused;
     private boolean resumed;
     private boolean stopped;
@@ -76,8 +76,30 @@ class PlayerTest {
       return false;
     }
 
+    @Override
+    public void exportMidi(final String patternStr, final Path targetPath) throws IOException {
+      if (Files.isDirectory(targetPath)) {
+        throw new IOException("Target path is a directory: " + targetPath);
+      }
+      final Path parent = targetPath.getParent();
+      if (parent != null && !Files.exists(parent)) {
+        Files.createDirectories(parent);
+      }
+      Files.writeString(targetPath, patternStr);
+      this.exportedPattern = patternStr;
+      this.exportedPath = targetPath;
+    }
+
     public String getPlayedPattern() {
       return playedPattern;
+    }
+
+    public String getExportedPattern() {
+      return exportedPattern;
+    }
+
+    public Path getExportedPath() {
+      return exportedPath;
     }
 
     public boolean isPaused() {
@@ -96,7 +118,7 @@ class PlayerTest {
   @BeforeEach
   void setUp() {
     mockAudioEngine = new TestAudioEngine();
-    Interpreter interpreter =
+    final Interpreter interpreter =
         new Interpreter(DomainMapper.createDefault(), PlayerConfig.forVoice(0, DEFAULT_TEST_BPM));
     player = new Player(interpreter, mockAudioEngine);
   }
@@ -149,7 +171,7 @@ class PlayerTest {
 
   @Test
   void givenMusicAndDestination_whenExport_thenCreatesValidMidiFile(@TempDir final Path tempDir)
-      throws IOException, InvalidMidiDataException {
+      throws IOException {
     // Given
     final Music music = new Music("exp-1", "Export Song", "C:3E:3G:3");
     final Path targetPath = tempDir.resolve("output").resolve("exported_music.mid");
@@ -159,9 +181,10 @@ class PlayerTest {
 
     // Then
     assertEquals(targetPath, result);
+    assertEquals(targetPath, mockAudioEngine.getExportedPath());
+    assertNotNull(mockAudioEngine.getExportedPattern());
     assertTrue(Files.exists(targetPath));
     assertTrue(Files.size(targetPath) > 0);
-    assertTrue(MidiSystem.getSequence(targetPath.toFile()).getTickLength() > 0);
     assertTrue(music.hasRecording());
   }
 

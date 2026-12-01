@@ -96,6 +96,15 @@ class AppTest {
     }
 
     @Override
+    public void exportMidi(final String patternStr, final Path targetPath) throws IOException {
+      final Path parent = targetPath.getParent();
+      if (parent != null && !Files.exists(parent)) {
+        Files.createDirectories(parent);
+      }
+      Files.writeString(targetPath, patternStr);
+    }
+
+    @Override
     public void seek(final int index) {
       /*no-op*/
     }
