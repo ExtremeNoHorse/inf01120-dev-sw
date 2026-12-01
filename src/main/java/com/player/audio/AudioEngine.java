@@ -1,5 +1,8 @@
 package com.player.audio;
 
+import java.io.IOException;
+import java.nio.file.Path;
+
 /**
  * Interface abstracting audio playback mechanisms, isolating third-party sound libraries like
  * JFugue.
@@ -21,6 +24,8 @@ public interface AudioEngine {
 
   /** Stops playback and resets state. */
   void stop();
+
+  void exportMidi(String patternStr, Path targetPath) throws IOException;
 
   /**
    * Seeks to a specific tick position in the audio stream.
