@@ -86,8 +86,7 @@ class FileMusicRepositoryTest {
     final String metadata = Files.readString(tempDir.resolve("metadata.properties"));
     assertTrue(metadata.contains("kept=Kept"));
     assertFalse(metadata.contains("gone="));
-    assertEquals(
-        List.of("Kept"), repository.findAll().stream().map(Music::getName).toList());
+    assertEquals(List.of("Kept"), repository.findAll().stream().map(Music::getName).toList());
   }
 
   @Test
@@ -99,8 +98,7 @@ class FileMusicRepositoryTest {
     repository.save(new Music("special", name, "A"));
 
     // Then
-    assertEquals(
-        name, new FileMusicRepository(tempDir.toString()).getById("special").getName());
+    assertEquals(name, new FileMusicRepository(tempDir.toString()).getById("special").getName());
   }
 
   @Test
