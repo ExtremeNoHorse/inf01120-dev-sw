@@ -22,8 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class PlayerTest {
-  private static final int DEFAULT_TEST_BPM = 120;
-  private static final int NEW_OCTAVE = 4;
+  private static final int NEW_OCTAVE_SHIFT = -2;
   private static final int NEW_VOLUME = 50;
   private static final int NEW_BPM = 140;
 
@@ -96,8 +95,7 @@ class PlayerTest {
   @BeforeEach
   void setUp() {
     mockAudioEngine = new TestAudioEngine();
-    Interpreter interpreter =
-        new Interpreter(DomainMapper.createDefault(), PlayerConfig.forVoice(0, DEFAULT_TEST_BPM));
+    Interpreter interpreter = new Interpreter(DomainMapper.defaults(), PlayerConfig.defaults());
     player = new Player(interpreter, mockAudioEngine);
   }
 
@@ -138,7 +136,7 @@ class PlayerTest {
   @Test
   void givenNewConfig_whenConfigure_thenUpdatesPlayerConfig() {
     // Given
-    final PlayerConfig newConfig = new PlayerConfig(10, NEW_OCTAVE, NEW_VOLUME, NEW_BPM);
+    final PlayerConfig newConfig = new PlayerConfig(NEW_OCTAVE_SHIFT, NEW_VOLUME, NEW_BPM);
 
     // When
     player.configure(newConfig);

@@ -1,9 +1,11 @@
 package com.player.interpreter.domain.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.player.config.PlayerConfig;
+import com.player.config.VoiceConfig;
 import org.junit.jupiter.api.Test;
 
 class ConfigUpdateTest {
@@ -11,32 +13,36 @@ class ConfigUpdateTest {
   @Test
   void givenValidAction_whenExecute_thenUpdatesConfigAndReturnsString() {
     // Given
-    final PlayerConfig config = new PlayerConfig(1, 2, 10, 100);
+    final PlayerConfig settings = PlayerConfig.defaults();
+    final VoiceConfig voiceConfig = VoiceConfig.forVoice(0, settings);
     final ConfigUpdate update =
         new ConfigUpdate(
-            cfg -> {
-              cfg.setOctave(1);
+            (_, voice) -> {
+              voice.setOctave(1);
               return "I10";
             });
 
     // When
-    final SoundToken result = update.execute(config);
+    final SoundToken result = update.execute(settings, voiceConfig);
 
     // Then
+    assertNotNull(result);
     assertEquals("I10", result.token());
     assertNull(result.duration());
-    assertEquals(1, config.getOctave());
+    assertEquals(1, voiceConfig.getOctave());
+    assertEquals(PlayerConfig.DEFAULT_OCTAVE_SHIFT, settings.getOctaveShift());
   }
 
   @Test
   void givenActionReturningEmptyOrNull_whenExecute_thenReturnsEmptyOrNull() {
     // Given
-    final PlayerConfig config = new PlayerConfig(1, 2, 10, 100);
-    final ConfigUpdate emptyUpdate = new ConfigUpdate(cfg -> "");
-    final ConfigUpdate nullUpdate = new ConfigUpdate(cfg -> null);
+    final PlayerConfig settings = PlayerConfig.defaults();
+    final VoiceConfig voiceConfig = VoiceConfig.forVoice(0, settings);
+    final ConfigUpdate emptyUpdate = new ConfigUpdate((_, _) -> "");
+    final ConfigUpdate nullUpdate = new ConfigUpdate((_, _) -> null);
 
     // When & Then
-    assertEquals(SoundToken.EMPTY, emptyUpdate.execute(config));
-    assertNull(nullUpdate.execute(config));
+    assertEquals(SoundToken.EMPTY, emptyUpdate.execute(settings, voiceConfig));
+    assertNull(nullUpdate.execute(settings, voiceConfig));
   }
 }

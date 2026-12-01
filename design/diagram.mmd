@@ -72,6 +72,7 @@ classDiagram
 
     Interpreter --> DomainMapper
     Interpreter --> PlayerConfig
+    Interpreter ..> VoiceConfig : cria
     Interpreter ..> Timeline : cria
     Interpreter *-- TimelineEvent : events
     Interpreter ..> NoteMatch
@@ -91,12 +92,15 @@ classDiagram
     Command <|.. Note
     Command <|.. ConfigUpdate
     Command ..> PlayerConfig
+    Command ..> VoiceConfig
     Command ..> SoundToken
     Note --> MusicalDuration
     Note ..> JFugueTokenFactory
+    Note ..> VoiceConfig
     SoundToken --> MusicalDuration
     SoundToken ..> JFugueTokenFactory
-    PlayerConfig ..> Voice
+    VoiceConfig --> Voice
+    VoiceConfig ..> PlayerConfig
     Voice --> Instrument
 
     TtmException --> ErrorCode
@@ -204,7 +208,7 @@ classDiagram
 
     class Command {
         <<interface>>
-        +SoundToken execute(PlayerConfig config)
+        +SoundToken execute(PlayerConfig playerConfig, VoiceConfig voiceConfig)
     }
 
     class Note {
@@ -215,8 +219,8 @@ classDiagram
         +Note(String cmd, MusicalDuration duration)
         +String cmd()
         +MusicalDuration duration()
-        +SoundToken execute(PlayerConfig config)
-        -String buildJfugueToken(String jfugueNote, MusicalDuration duration, PlayerConfig config)$
+        +SoundToken execute(PlayerConfig playerConfig, VoiceConfig voiceConfig)
+        -String buildJfugueToken(String jfugueNote, MusicalDuration duration, VoiceConfig voiceConfig)$
     }
 
     class SoundToken {
@@ -263,41 +267,46 @@ classDiagram
     }
 
     class ConfigUpdate {
-        -Function~PlayerConfig, String~ updateAction
-        +ConfigUpdate(Function~PlayerConfig,String~ updateAction)
-        +SoundToken execute(PlayerConfig config)
+        -BiFunction~PlayerConfig, VoiceConfig, String~ updateAction
+        +ConfigUpdate(BiFunction~PlayerConfig,VoiceConfig,String~ updateAction)
+        +SoundToken execute(PlayerConfig playerConfig, VoiceConfig voiceConfig)
     }
 
     class PlayerConfig {
+        -int octaveShift
+        -int globalVolume
+        -int globalBpm
+        +PlayerConfig(int octaveShift, int globalVolume, int globalBpm)
+        +PlayerConfig(PlayerConfig source)
+        +PlayerConfig defaults()$
+        +int getOctaveShift()
+        +void setOctaveShift(int octaveShift)
+        +int getGlobalVolume()
+        +void setGlobalVolume(int globalVolume)
+        +int getGlobalBpm()
+        +void setGlobalBpm(int globalBpm)
+        +void increaseBpm(int delta)
+        +void decreaseBpm(int delta)
+        +boolean equals(Object obj)
+        +int hashCode()
+    }
+
+    class VoiceConfig {
+        -Voice voice
         -int instrument
         -int octave
         -int volume
-        -int bpm
-        -int baseOctave
-        -int baseVolume
-        -int baseInstrument
-        +PlayerConfig(int instrument, int octave, int volume, int bpm)
-        +PlayerConfig(PlayerConfig source)
-        +PlayerConfig forVoice(int voiceIndex, int bpm)$
-        +PlayerConfig forVoice(int voiceIndex)
+        -VoiceConfig(Voice voice, int octaveShift)
+        +VoiceConfig forVoice(int voiceIndex, PlayerConfig playerConfig)$
         +int getInstrument()
         +void setInstrument(int instrument)
         +int getOctave()
         +void setOctave(int octave)
         +int getVolume()
         +void setVolume(int volume)
-        +int getBpm()
-        +void setBpm(int bpm)
-        +int getBaseOctave()
-        +int getBaseVolume()
-        +int getBaseInstrument()
         +void increaseOctaveRelative()
         +void decreaseOctaveRelative()
         +void doubleVolume()
-        +void increaseBpm(int delta)
-        +void decreaseBpm(int delta)
-        +boolean equals(Object obj)
-        +int hashCode()
     }
 
     class Voice {
@@ -379,7 +388,7 @@ classDiagram
         +void showStartScreen()
         +void showEditor(Music music)
         +String editorText()
-        +void showSettings(int octave, int bpm, int volume)
+        +void showSettings(int octaveShift, int bpm, int volume)
         +void showPlayButton()
         +void showPauseButton()
         +void enableEditorEditing()
@@ -415,7 +424,7 @@ classDiagram
         +void onRestart()
         +void onNext()
         +void onSeek(int permille)
-        +void onOctaveChange(int delta)
+        +void onOctaveShiftChange(int delta)
         +void onBpmChange(int steps)
         +void onVolumeChange(int volume)
         +void onSave()
@@ -477,13 +486,13 @@ classDiagram
         -JPanel panel
         -JSlider progress
         -JSlider volume
-        -JLabel octaveLabel
+        -JLabel octaveShiftLabel
         -JLabel bpmLabel
         -JButton playButton
         -boolean updating
         ~PlaybackBar(MainPresenter presenter)
         ~JPanel component()
-        ~void showSettings(int octave, int bpm, int volumeValue)
+        ~void showSettings(int octaveShift, int bpm, int volumeValue)
         ~void showPlayButton()
         ~void showPauseButton()
         ~void showProgress(int permille)

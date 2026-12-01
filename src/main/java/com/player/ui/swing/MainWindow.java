@@ -101,8 +101,8 @@ public final class MainWindow implements MainView {
   }
 
   @Override
-  public void showSettings(final int octave, final int bpm, final int volume) {
-    playbackBar.showSettings(octave, bpm, volume);
+  public void showSettings(final int octaveShift, final int bpm, final int volume) {
+    playbackBar.showSettings(octaveShift, bpm, volume);
   }
 
   @Override

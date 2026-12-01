@@ -35,7 +35,7 @@ public final class DomainMapper {
    *
    * @return a pre-configured {@link DomainMapper} instance
    */
-  public static DomainMapper createDefault() {
+  public static DomainMapper defaults() {
     final Map<String, Command> map = new HashMap<>();
     registerNotes(map);
     registerControls(map);
@@ -55,52 +55,52 @@ public final class DomainMapper {
     map.put(
         " ",
         new ConfigUpdate(
-            cfg -> {
-              cfg.doubleVolume();
+            (_, voiceConfig) -> {
+              voiceConfig.doubleVolume();
               return "";
             }));
     map.put(
         "?",
         new ConfigUpdate(
-            cfg -> {
-              cfg.increaseOctaveRelative();
+            (_, voiceConfig) -> {
+              voiceConfig.increaseOctaveRelative();
               return "";
             }));
     map.put(
         "V",
         new ConfigUpdate(
-            cfg -> {
-              cfg.decreaseOctaveRelative();
+            (_, voiceConfig) -> {
+              voiceConfig.decreaseOctaveRelative();
               return "";
             }));
     map.put(
         ".",
         new ConfigUpdate(
-            cfg -> {
-              cfg.decreaseOctaveRelative();
+            (_, voiceConfig) -> {
+              voiceConfig.decreaseOctaveRelative();
               return "";
             }));
     map.put(
         ">",
         new ConfigUpdate(
-            cfg -> {
-              cfg.increaseBpm(PlayerConfig.BPM_DELTA);
-              return JFugueTokenFactory.tempo(cfg.getBpm());
+            (playerConfig, _) -> {
+              playerConfig.increaseBpm(PlayerConfig.BPM_DELTA);
+              return JFugueTokenFactory.tempo(playerConfig.getGlobalBpm());
             }));
     map.put(
         "<",
         new ConfigUpdate(
-            cfg -> {
-              cfg.decreaseBpm(PlayerConfig.BPM_DELTA);
-              return JFugueTokenFactory.tempo(cfg.getBpm());
+            (playerConfig, _) -> {
+              playerConfig.decreaseBpm(PlayerConfig.BPM_DELTA);
+              return JFugueTokenFactory.tempo(playerConfig.getGlobalBpm());
             }));
   }
 
   private static void registerInstruments(final Map<String, Command> map) {
     final ConfigUpdate bagpipe =
         new ConfigUpdate(
-            cfg -> {
-              cfg.setInstrument(Instrument.BAGPIPE.getProgram());
+            (_, voiceConfig) -> {
+              voiceConfig.setInstrument(Instrument.BAGPIPE.getProgram());
               return JFugueTokenFactory.instrument(Instrument.BAGPIPE.getProgram());
             });
     for (final String vowel : new String[] {"O", "o", "I", "i", "U", "u"}) {
@@ -110,22 +110,22 @@ public final class DomainMapper {
     map.put(
         "!",
         new ConfigUpdate(
-            cfg -> {
-              cfg.setInstrument(Instrument.BANDONEON.getProgram());
+            (_, voiceConfig) -> {
+              voiceConfig.setInstrument(Instrument.BANDONEON.getProgram());
               return JFugueTokenFactory.instrument(Instrument.BANDONEON.getProgram());
             }));
     map.put(
         ";",
         new ConfigUpdate(
-            cfg -> {
-              cfg.setInstrument(Instrument.TUBULAR_BELLS.getProgram());
+            (_, voiceConfig) -> {
+              voiceConfig.setInstrument(Instrument.TUBULAR_BELLS.getProgram());
               return JFugueTokenFactory.instrument(Instrument.TUBULAR_BELLS.getProgram());
             }));
     map.put(
         ",",
         new ConfigUpdate(
-            cfg -> {
-              cfg.setInstrument(Instrument.AGOGO.getProgram());
+            (_, voiceConfig) -> {
+              voiceConfig.setInstrument(Instrument.AGOGO.getProgram());
               return JFugueTokenFactory.instrument(Instrument.AGOGO.getProgram());
             }));
   }
@@ -135,8 +135,8 @@ public final class DomainMapper {
       map.put(
           odd,
           new ConfigUpdate(
-              cfg -> {
-                cfg.setInstrument(Instrument.TUBULAR_BELLS.getProgram());
+              (_, voiceConfig) -> {
+                voiceConfig.setInstrument(Instrument.TUBULAR_BELLS.getProgram());
                 return JFugueTokenFactory.instrument(Instrument.TUBULAR_BELLS.getProgram());
               }));
     }
@@ -145,10 +145,10 @@ public final class DomainMapper {
       map.put(
           even,
           new ConfigUpdate(
-              cfg -> {
-                final int newInst = cfg.getInstrument() + Integer.parseInt(even);
-                cfg.setInstrument(newInst);
-                return JFugueTokenFactory.instrument(cfg.getInstrument());
+              (_, voiceConfig) -> {
+                final int newInst = voiceConfig.getInstrument() + Integer.parseInt(even);
+                voiceConfig.setInstrument(newInst);
+                return JFugueTokenFactory.instrument(voiceConfig.getInstrument());
               }));
     }
   }

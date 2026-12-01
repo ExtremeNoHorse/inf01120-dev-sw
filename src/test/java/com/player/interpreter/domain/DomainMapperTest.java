@@ -57,7 +57,7 @@ class DomainMapperTest {
   @ValueSource(strings = {"A", "B", "C", "D", "E", "F", "G"})
   void givenDefaultMapper_whenMappingBaseNote_thenReturnsNoteCommand(final String token) {
     // Given
-    final DomainMapper mapper = DomainMapper.createDefault();
+    final DomainMapper mapper = DomainMapper.defaults();
 
     // When & Then
     assertTrue(mapper.supports(token));
@@ -70,7 +70,7 @@ class DomainMapperTest {
   void givenDefaultMapper_whenMappingStructuredNote_thenReturnsParsedNoteCommand(
       final String token, final String expectedNote, final MusicalDuration expectedDuration) {
     // Given
-    final DomainMapper mapper = DomainMapper.createDefault();
+    final DomainMapper mapper = DomainMapper.defaults();
 
     // When & Then
     assertTrue(mapper.supports(token));
@@ -82,7 +82,7 @@ class DomainMapperTest {
   @Test
   void givenStructuredNoteWithoutDuration_whenMapped_thenDurationIsNull() {
     // Given
-    final DomainMapper mapper = DomainMapper.createDefault();
+    final DomainMapper mapper = DomainMapper.defaults();
 
     // When
     final Note command = assertInstanceOf(Note.class, mapper.toDomain("A#"));
@@ -99,7 +99,7 @@ class DomainMapperTest {
       })
   void givenDefaultMapper_whenMappingSymbols_thenReturnsSymbolCommand(final String token) {
     // Given
-    final DomainMapper mapper = DomainMapper.createDefault();
+    final DomainMapper mapper = DomainMapper.defaults();
 
     // When & Then
     assertTrue(mapper.supports(token));

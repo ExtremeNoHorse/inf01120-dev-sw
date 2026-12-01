@@ -199,12 +199,12 @@ public final class MainPresenter {
   }
 
   /**
-   * Handles the octave "-" and "+" buttons.
+   * Handles the global octave shift "-" and "+" buttons.
    *
    * @param delta octaves to add (negative to lower)
    */
-  public void onOctaveChange(final int delta) {
-    updateSettings(cfg -> cfg.setOctave(cfg.getOctave() + delta));
+  public void onOctaveShiftChange(final int delta) {
+    updateSettings(cfg -> cfg.setOctaveShift(cfg.getOctaveShift() + delta));
   }
 
   /**
@@ -222,7 +222,7 @@ public final class MainPresenter {
    * @param volume the new volume (0-127)
    */
   public void onVolumeChange(final int volume) {
-    updateSettings(cfg -> cfg.setVolume(volume));
+    updateSettings(cfg -> cfg.setGlobalVolume(volume));
   }
 
   /** Periodic callback (driven by the view's timer) that updates progress and detects the end. */
@@ -308,7 +308,8 @@ public final class MainPresenter {
 
   private void showSettings() {
     final PlayerConfig settings = player.getPlayerConfig();
-    view.showSettings(settings.getOctave(), settings.getBpm(), settings.getVolume());
+    view.showSettings(
+        settings.getOctaveShift(), settings.getGlobalBpm(), settings.getGlobalVolume());
   }
 
   private void setState(final PlaybackState newState) {

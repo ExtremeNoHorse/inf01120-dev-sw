@@ -39,11 +39,11 @@ public interface MainView {
   /**
    * Renders the playback settings.
    *
-   * @param octave the current octave
+   * @param octaveShift the octave shift applied to all voices
    * @param bpm the current tempo
    * @param volume the current volume (0-127)
    */
-  void showSettings(int octave, int bpm, int volume);
+  void showSettings(int octaveShift, int bpm, int volume);
 
   /** Shows the play icon on the playback button. */
   void showPlayButton();

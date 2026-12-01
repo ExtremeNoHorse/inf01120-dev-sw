@@ -9,6 +9,7 @@ import com.player.Player;
 import com.player.audio.AudioEngine;
 import com.player.config.PlayerConfig;
 import com.player.interpreter.Interpreter;
+import com.player.interpreter.domain.DomainMapper;
 import com.player.repository.FileMusicRepository;
 import com.player.repository.Music;
 import com.player.usecase.MusicLibrary;
@@ -27,7 +28,6 @@ class MainPresenterTest {
   private static final long LENGTH = 1000;
   private static final int HALF = 500;
   private static final int HALF_VOLUME = 50;
-  private static final int DEFAULT_OCTAVE = 6;
   private static final String START = "start";
   private static final String EDITOR = "editor";
   private static final String NOTE = "C:3";
@@ -47,7 +47,7 @@ class MainPresenterTest {
     engine = new FakeEngine();
     view = new FakeView();
     library = new MusicLibrary(new FileMusicRepository(dir.resolve("musics").toString()));
-    player = new Player(new Interpreter(), engine);
+    player = new Player(new Interpreter(DomainMapper.defaults(), PlayerConfig.defaults()), engine);
     presenter = new MainPresenter(library, player, new InputValidator());
     presenter.attach(view);
   }
@@ -57,7 +57,12 @@ class MainPresenterTest {
     // Then
     assertEquals(START, view.screen);
     assertTrue(view.musics.isEmpty());
-    assertEquals(List.of(DEFAULT_OCTAVE, PlayerConfig.DEFAULT_BPM, 100), view.settings);
+    assertEquals(
+        List.of(
+            PlayerConfig.DEFAULT_OCTAVE_SHIFT,
+            PlayerConfig.DEFAULT_BPM,
+            PlayerConfig.DEFAULT_VOLUME),
+        view.settings);
   }
 
   @Test
@@ -344,14 +349,29 @@ class MainPresenterTest {
   @Test
   void givenSettingsChange_whenStopped_thenUpdatesViewAndPlayer() {
     // When
-    presenter.onOctaveChange(1);
+    presenter.onOctaveShiftChange(1);
     presenter.onBpmChange(-1);
     presenter.onBpmChange(-1);
     presenter.onVolumeChange(HALF_VOLUME);
 
     // Then
-    assertEquals(List.of(DEFAULT_OCTAVE + 1, 100, HALF_VOLUME), view.settings);
-    assertEquals(DEFAULT_OCTAVE + 1, player.getPlayerConfig().getOctave());
+    assertEquals(List.of(PlayerConfig.DEFAULT_OCTAVE_SHIFT + 1, 100, HALF_VOLUME), view.settings);
+    assertEquals(PlayerConfig.DEFAULT_OCTAVE_SHIFT + 1, player.getPlayerConfig().getOctaveShift());
+  }
+
+  @Test
+  void givenOctaveShift_whenPlaybackStarts_thenShowsShiftAndTransposesAllVoices() {
+    // Given
+    openNew(SONG);
+    view.editorText = "C:3\nC:3";
+
+    // When
+    presenter.onOctaveShiftChange(1);
+    presenter.onPlayPause();
+
+    // Then
+    assertEquals(List.of(1, PlayerConfig.DEFAULT_BPM, PlayerConfig.DEFAULT_VOLUME), view.settings);
+    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I20 :CE(7,100) C6qa80", engine.played);
   }
 
   @Test
@@ -526,8 +546,8 @@ class MainPresenterTest {
     }
 
     @Override
-    public void showSettings(final int octave, final int bpm, final int volume) {
-      settings = List.of(octave, bpm, volume);
+    public void showSettings(final int octaveShift, final int bpm, final int volume) {
+      settings = List.of(octaveShift, bpm, volume);
     }
 
     @Override
