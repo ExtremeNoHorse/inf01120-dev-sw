@@ -63,21 +63,6 @@ public enum MusicalDuration {
   }
 
   /**
-   * Finds the {@link MusicalDuration} matching the given JFugue duration symbol.
-   *
-   * @param jfugueToken the JFugue symbol (e.g., "q")
-   * @return the matching {@link MusicalDuration}, or {@code QUARTER_NOTE} as default
-   */
-  public static MusicalDuration fromJfugueToken(final String jfugueToken) {
-    for (final MusicalDuration duration : values()) {
-      if (duration.getJfugueToken().equals(jfugueToken)) {
-        return duration;
-      }
-    }
-    return QUARTER_NOTE;
-  }
-
-  /**
    * Finds the {@link MusicalDuration} matching the given numeric identifier.
    *
    * @param id the figure number (1 to 7)
