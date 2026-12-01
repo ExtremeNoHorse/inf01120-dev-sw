@@ -1,8 +1,6 @@
 package com.player.usecase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -68,43 +66,26 @@ class MusicLibraryTest {
   }
 
   @Test
-  void givenFile_whenGetByPath_thenReturnsMusic(@TempDir final Path dir) throws IOException {
+  void givenFile_whenImported_thenReturnsMusic(@TempDir final Path dir) throws IOException {
     final Path file = dir.resolve("direct-file.txt");
     Files.writeString(file, "Direct file content");
 
-    final Music loaded = library.getByPath(file);
+    final Music loaded = library.importFile(file);
 
-    assertNotNull(loaded);
-    assertEquals("direct-file", loaded.getId());
-    assertEquals("Música dire", loaded.getName());
+    assertEquals("direct-file", loaded.getName());
     assertEquals("Direct file content", loaded.getContent());
   }
 
   @Test
-  void givenShortExtensionlessFile_whenGetByPath_thenUsesShortName(@TempDir final Path dir)
+  void givenShortExtensionlessFile_whenImported_thenKeepsName(@TempDir final Path dir)
       throws IOException {
     final Path file = dir.resolve("a");
     Files.writeString(file, "content");
 
-    final Music loaded = library.getByPath(file);
+    final Music loaded = library.importFile(file);
 
-    assertEquals("a", loaded.getId());
-    assertEquals("Música a", loaded.getName());
+    assertEquals("a", loaded.getName());
     assertEquals("content", loaded.getContent());
-  }
-
-  @Test
-  void givenNonExistentPath_whenGetByPath_thenReturnsNull(@TempDir final Path dir) {
-    assertNull(library.getByPath(null));
-    assertNull(library.getByPath(dir.resolve("non-existent.txt")));
-    assertNull(library.getByPath(dir.getRoot()));
-  }
-
-  @Test
-  void givenDirectoryPath_whenGetByPath_thenThrowsPersistenceFailure(@TempDir final Path dir) {
-    final TtmException exception = assertThrows(TtmException.class, () -> library.getByPath(dir));
-
-    assertEquals(ErrorCode.PERSISTENCE_FAILURE, exception.getCode());
   }
 
   @Test
@@ -171,6 +152,19 @@ class MusicLibraryTest {
     final TtmException error =
         assertThrows(TtmException.class, () -> library.importFile(missingFile));
     assertEquals(ErrorCode.MUSIC_NOT_FOUND, error.getCode());
+    assertEquals(
+        ErrorCode.MUSIC_NOT_FOUND,
+        assertThrows(TtmException.class, () -> library.importFile(null)).getCode());
+    assertEquals(
+        ErrorCode.MUSIC_NOT_FOUND,
+        assertThrows(TtmException.class, () -> library.importFile(dir.getRoot())).getCode());
+  }
+
+  @Test
+  void givenDirectory_whenImport_thenThrowsPersistenceFailure(@TempDir final Path dir) {
+    final TtmException error = assertThrows(TtmException.class, () -> library.importFile(dir));
+
+    assertEquals(ErrorCode.PERSISTENCE_FAILURE, error.getCode());
   }
 
   @Test

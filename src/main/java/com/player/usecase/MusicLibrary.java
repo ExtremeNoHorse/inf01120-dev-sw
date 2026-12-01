@@ -9,11 +9,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Facade with the use cases of the "Minhas músicas" library (create, import, save, rename, delete
- * and list), so the UI never talks to the repository directly.
+ * and list) from a user perspective.
  */
 public final class MusicLibrary {
   private static final String TEXT_EXTENSION = ".txt";
@@ -27,7 +26,7 @@ public final class MusicLibrary {
    * @param repository the music persistence repository
    */
   public MusicLibrary(final MusicRepository repository) {
-    this.repository = Objects.requireNonNull(repository, "Repository cannot be null");
+    this.repository = repository;
   }
 
   /**
@@ -52,28 +51,6 @@ public final class MusicLibrary {
     final Music music = repository.newMusic();
     music.setName(requireName(name));
     return repository.save(music);
-  }
-
-  /**
-   * Reads a music directly from a text file.
-   *
-   * @param path the path to the text file
-   * @return the loaded music, or {@code null} if the path does not identify a file
-   * @throws TtmException if the file cannot be read
-   */
-  public Music getByPath(final Path path) throws TtmException {
-    if (path == null || !Files.exists(path)) {
-      return null;
-    }
-    if (path.getFileName() == null) {
-      return null;
-    }
-    try {
-      final String id = nameFromFile(path);
-      return new Music(id, defaultName(id), Files.readString(path));
-    } catch (final IOException e) {
-      throw new TtmException(ErrorCode.PERSISTENCE_FAILURE, "Erro ao ler o arquivo: " + path, e);
-    }
   }
 
   /**
@@ -139,6 +116,18 @@ public final class MusicLibrary {
     return fileName.endsWith(TEXT_EXTENSION)
         ? fileName.substring(0, fileName.length() - TEXT_EXTENSION.length())
         : fileName;
+  }
+
+  private static Music getByPath(final Path path) throws TtmException {
+    if (path == null || !Files.exists(path) || path.getFileName() == null) {
+      return null;
+    }
+    try {
+      final String id = nameFromFile(path);
+      return new Music(id, defaultName(id), Files.readString(path));
+    } catch (final IOException e) {
+      throw new TtmException(ErrorCode.PERSISTENCE_FAILURE, "Erro ao ler o arquivo: " + path, e);
+    }
   }
 
   private static String defaultName(final String id) {
