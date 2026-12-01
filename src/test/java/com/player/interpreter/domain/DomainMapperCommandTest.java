@@ -1,13 +1,17 @@
 package com.player.interpreter.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.player.config.Instrument;
 import com.player.config.PlayerConfig;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DomainMapperCommandTest {
   private static final int DIGIT_FOUR_NEW_INSTRUMENT = 14;
+  private static final int BAGPIPE_PROGRAM = 110;
 
   @Test
   void givenDefaultMapper_whenMappingTempoControls_thenUpdatesBpm() {
@@ -39,6 +43,9 @@ class DomainMapperCommandTest {
     mapper.toDomain("V").execute(config);
     assertEquals(baseOctave, config.getOctave());
 
+    mapper.toDomain(".").execute(config);
+    assertEquals(baseOctave - 1, config.getOctave());
+
     mapper.toDomain(" ").execute(config);
     assertEquals(PlayerConfig.MAX_VOLUME, config.getVolume());
   }
@@ -67,5 +74,18 @@ class DomainMapperCommandTest {
     assertEquals(
         JFugueTokenFactory.instrument(DIGIT_FOUR_NEW_INSTRUMENT),
         mapper.toDomain("4").execute(config).token());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"O", "o", "I", "i", "U", "u"})
+  void givenDefaultMapper_whenMappingBagpipeVowel_thenSelectsInstrument110(final String vowel) {
+    // Given
+    final DomainMapper mapper = DomainMapper.createDefault();
+    final PlayerConfig config = PlayerConfig.forVoice(0, PlayerConfig.DEFAULT_BPM);
+
+    // When & Then
+    assertTrue(mapper.supports(vowel));
+    assertEquals("I" + BAGPIPE_PROGRAM, mapper.toDomain(vowel).execute(config).token());
+    assertEquals(BAGPIPE_PROGRAM, config.getInstrument());
   }
 }

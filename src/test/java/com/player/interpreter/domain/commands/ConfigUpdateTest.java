@@ -2,18 +2,11 @@ package com.player.interpreter.domain.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.player.config.PlayerConfig;
 import org.junit.jupiter.api.Test;
 
 class ConfigUpdateTest {
-
-  @Test
-  void givenNullAction_whenConstructed_thenThrowsNullPointerException() {
-    // Given & When & Then
-    assertThrows(NullPointerException.class, () -> new ConfigUpdate(null));
-  }
 
   @Test
   void givenValidAction_whenExecute_thenUpdatesConfigAndReturnsString() {

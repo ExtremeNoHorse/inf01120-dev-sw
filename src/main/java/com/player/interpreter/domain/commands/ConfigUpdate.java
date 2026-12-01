@@ -1,7 +1,6 @@
 package com.player.interpreter.domain.commands;
 
 import com.player.config.PlayerConfig;
-import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -17,7 +16,7 @@ public final class ConfigUpdate implements Command {
    * @throws NullPointerException if the provided update action is {@code null}
    */
   public ConfigUpdate(final Function<PlayerConfig, String> updateAction) {
-    this.updateAction = Objects.requireNonNull(updateAction, "Update action cannot be null");
+    this.updateAction = updateAction;
   }
 
   @Override

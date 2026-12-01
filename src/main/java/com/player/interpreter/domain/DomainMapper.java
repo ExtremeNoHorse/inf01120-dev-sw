@@ -7,7 +7,6 @@ import com.player.interpreter.domain.commands.ConfigUpdate;
 import com.player.interpreter.domain.commands.Note;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,7 +26,7 @@ public final class DomainMapper {
    * @throws NullPointerException if the provided table is {@code null}
    */
   public DomainMapper(final Map<String, Command> table) {
-    this.table = new HashMap<>(Objects.requireNonNull(table, "Command table cannot be null"));
+    this.table = new HashMap<>(table);
   }
 
   /**
@@ -54,6 +53,13 @@ public final class DomainMapper {
 
   private static void registerControls(final Map<String, Command> map) {
     map.put(
+        " ",
+        new ConfigUpdate(
+            cfg -> {
+              cfg.doubleVolume();
+              return "";
+            }));
+    map.put(
         "?",
         new ConfigUpdate(
             cfg -> {
@@ -62,6 +68,13 @@ public final class DomainMapper {
             }));
     map.put(
         "V",
+        new ConfigUpdate(
+            cfg -> {
+              cfg.decreaseOctaveRelative();
+              return "";
+            }));
+    map.put(
+        ".",
         new ConfigUpdate(
             cfg -> {
               cfg.decreaseOctaveRelative();
@@ -81,16 +94,19 @@ public final class DomainMapper {
               cfg.decreaseBpm(PlayerConfig.BPM_DELTA);
               return JFugueTokenFactory.tempo(cfg.getBpm());
             }));
-    map.put(
-        " ",
-        new ConfigUpdate(
-            cfg -> {
-              cfg.doubleVolume();
-              return "";
-            }));
   }
 
   private static void registerInstruments(final Map<String, Command> map) {
+    final ConfigUpdate bagpipe =
+        new ConfigUpdate(
+            cfg -> {
+              cfg.setInstrument(Instrument.BAGPIPE.getProgram());
+              return JFugueTokenFactory.instrument(Instrument.BAGPIPE.getProgram());
+            });
+    for (final String vowel : new String[] {"O", "o", "I", "i", "U", "u"}) {
+      map.put(vowel, bagpipe);
+    }
+
     map.put(
         "!",
         new ConfigUpdate(
@@ -115,10 +131,9 @@ public final class DomainMapper {
   }
 
   private static void registerDigits(final Map<String, Command> map) {
-    final int[] oddDigits = {1, 3, 5, 7, 9};
-    for (final int odd : oddDigits) {
+    for (final String odd : new String[] {"1", "3", "5", "7", "9"}) {
       map.put(
-          String.valueOf(odd),
+          odd,
           new ConfigUpdate(
               cfg -> {
                 cfg.setInstrument(Instrument.TUBULAR_BELLS.getProgram());
@@ -126,13 +141,12 @@ public final class DomainMapper {
               }));
     }
 
-    final int[] evenDigits = {0, 2, 4, 6, 8};
-    for (final int even : evenDigits) {
+    for (final String even : new String[] {"0", "2", "4", "6", "8"}) {
       map.put(
-          String.valueOf(even),
+          even,
           new ConfigUpdate(
               cfg -> {
-                final int newInst = cfg.getInstrument() + even;
+                final int newInst = cfg.getInstrument() + Integer.parseInt(even);
                 cfg.setInstrument(newInst);
                 return JFugueTokenFactory.instrument(cfg.getInstrument());
               }));
@@ -147,9 +161,6 @@ public final class DomainMapper {
    * @return the leading note token, or {@code null} if none is found
    */
   public static String matchNoteToken(final String input) {
-    if (input == null) {
-      return null;
-    }
     final Matcher matcher = NOTE_PATTERN.matcher(input);
     return matcher.lookingAt() ? matcher.group() : null;
   }

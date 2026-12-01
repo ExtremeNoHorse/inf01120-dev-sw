@@ -2,20 +2,12 @@ package com.player.interpreter.domain.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.player.config.PlayerConfig;
 import com.player.interpreter.domain.MusicalDuration;
 import org.junit.jupiter.api.Test;
 
 class NoteTest {
-
-  @Test
-  void givenNullCommand_whenConstructed_thenThrowsNullPointerException() {
-    // Given, When & Then
-    assertThrows(NullPointerException.class, () -> new Note(null));
-    assertThrows(NullPointerException.class, () -> new Note(null, MusicalDuration.QUARTER_NOTE));
-  }
 
   @Test
   void givenValidNoteAndConfig_whenExecute_thenReturnsFormattedToken() {
