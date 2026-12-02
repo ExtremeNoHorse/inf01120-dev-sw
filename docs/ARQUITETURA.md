@@ -10,7 +10,6 @@ O sistema é estruturado em camadas desacopladas seguindo os princípios de modu
 
 1. **Camada de Aplicação / Entrada**:
    - `App`: *Composition Root* do sistema. Responsável por instanciar e injetar as dependências.
-   - `InputValidator`: Valida o texto-fonte contra regras parametrizáveis antes da execução.
 2. **Camada de Domínio / Interpretação**:
    - `Interpreter`: Lê o texto linha a linha, gerenciando as vozes polifônicas independentes e delays.
      - É o único dono do `PlayerConfig` da reprodução. Recebe a configuração no construtor (injetada pelo `App`), e `configure(config)` troca a configuração das próximas interpretações.

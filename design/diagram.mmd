@@ -18,7 +18,6 @@ classDiagram
     MusicRepository <|.. FileMusicRepository
     MusicRepository ..> Music
     FileMusicRepository ..> TtmException
-    InputValidator ..> TtmException
 
     Player --> Interpreter
     Player --> AudioEngine
@@ -80,14 +79,6 @@ classDiagram
     Voice --> Instrument
 
     TtmException --> ErrorCode
-
-    class InputValidator {
-        -List~Predicate~String~~ rules
-        +InputValidator()
-        +InputValidator(List~Predicate~String~~ rules)
-        +void addRule(Predicate~String~ rule)
-        +void validate(String input)
-    }
 
     class MusicRepository {
         <<interface>>

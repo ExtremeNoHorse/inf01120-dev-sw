@@ -10,7 +10,6 @@ import com.player.repository.MusicRepository;
 import com.player.ui.MainPresenter;
 import com.player.ui.swing.MainWindow;
 import com.player.usecase.MusicLibrary;
-import com.player.validation.InputValidator;
 
 /** Main application composition root entry point. */
 public final class App {
@@ -24,8 +23,7 @@ public final class App {
     final Interpreter interpreter = new Interpreter(domainMapper, playerConfig);
     final AudioEngine audioEngine = new JFuguePlayer();
     final Player player = new Player(interpreter, audioEngine);
-    final InputValidator inputValidator = new InputValidator();
-    final MainPresenter presenter = new MainPresenter(musicLibrary, player, inputValidator);
+    final MainPresenter presenter = new MainPresenter(musicLibrary, player);
 
     MainWindow.open(presenter);
   }
