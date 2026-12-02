@@ -101,7 +101,30 @@ class PlayerConfigTest {
   }
 
   @Test
-  void givenConfigs_whenCompared_thenUsesOnlyGlobalSettings() {
+  void givenInitialVoiceSettings_whenCopied_thenVoicesAndMusicConfigsAreIndependent() {
+    final PlayerConfig first = PlayerConfig.defaults();
+    final VoiceConfig voice = first.getVoiceConfig(0);
+    voice.setVolume(TEST_VOL_10);
+    first.setVoiceConfig(0, voice);
+    final PlayerConfig second = new PlayerConfig(first);
+    assertEquals(first, second);
+    assertEquals(first.hashCode(), second.hashCode());
+
+    voice.setVolume(0);
+    first.getVoiceConfig(0).setInstrument(0);
+    assertEquals(TEST_VOL_10, first.getVoiceConfig(0).getVolume());
+    assertEquals(Instrument.HARPSICHORD.getProgram(), first.getVoiceConfig(0).getInstrument());
+    assertEquals(Voice.ALTO.getBaseVolume(), first.getVoiceConfig(1).getVolume());
+
+    final VoiceConfig changed = second.getVoiceConfig(0);
+    changed.setOctave(VoiceConfig.MIN_OCTAVE);
+    second.setVoiceConfig(0, changed);
+    assertNotEquals(first, second);
+    assertEquals(Voice.SOPRANO.getBaseOctave(), first.getVoiceConfig(0).getOctave());
+  }
+
+  @Test
+  void givenConfigs_whenCompared_thenUsesPlaybackSettings() {
     // Given
     final PlayerConfig config = new PlayerConfig(TEST_OCTAVE_SHIFT_2, TEST_VOL_3, TEST_BPM_120);
 

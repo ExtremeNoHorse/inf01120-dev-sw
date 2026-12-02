@@ -41,14 +41,23 @@ classDiagram
     Interpreter --> PlayerConfig
     Interpreter ..> VoiceConfig : cria
     Interpreter ..> Timeline : cria
-    Interpreter *-- TimelineEvent : events
-    Interpreter ..> NoteMatch
+    Interpreter ..> Interpretation : cria por chamada
+    Interpreter ..> InterpretationResult : retorna
+    Interpretation *-- TimelineTrack
+    Interpretation *-- TempoChange
+    InterpretationResult --> Timeline
+    Interpretation ..> NoteMatch
     Interpreter ..> Command
     Interpreter ..> SoundToken
     Interpreter ..> JFugueTokenFactory
     Interpreter ..> TtmException
     NoteMatch --> SoundToken
-    Timeline *-- TimelineEvent
+    Timeline *-- TimelineTrack
+    Timeline *-- TempoChange
+    TimelineTrack *-- TimelineEvent
+    TimelineTrack *-- VoiceChange
+    Timeline ..> VoiceState
+    PlayerConfig *-- VoiceConfig : configuracoes iniciais
     DomainMapper --> Command : table
     DomainMapper ..> Note : cria
     DomainMapper ..> ConfigUpdate : cria
@@ -125,7 +134,7 @@ classDiagram
         -Interpreter interpreter
         -AudioEngine audioEngine
         +Player(Interpreter interpreter, AudioEngine audioEngine)
-        +void play(Music music)
+        +Timeline play(Music music)
         +void pause()
         +void resume()
         +void stop()
@@ -136,22 +145,19 @@ classDiagram
         +long getTickLength()
         +boolean isActive()
         +Path export(Music music, Path targetPath)
+        +Path export(Music music, Path targetPath, PlayerConfig config)
         +PlayerConfig getPlayerConfig()
     }
 
     class Interpreter {
         -DomainMapper mapper
         -PlayerConfig playerConfig
-        -StringBuilder pattern
-        -List~List~TimelineEvent~~ events
-        -int lineStart
-        -int charOffset
-        -double beat
         +Interpreter(DomainMapper mapper, PlayerConfig playerConfig)
         +void configure(PlayerConfig config)
         +PlayerConfig getPlayerConfig()
         +String interpret(String text)
         +Timeline timeline(String text)
+        +InterpretationResult compile(String text, PlayerConfig config)
     }
 
     class DomainMapper {
@@ -232,9 +238,12 @@ classDiagram
         -int octaveShift
         -int globalVolume
         -int globalBpm
+        -Map~Integer,VoiceConfig~ voices
         +PlayerConfig(int octaveShift, int globalVolume, int globalBpm)
         +PlayerConfig(PlayerConfig source)
         +PlayerConfig defaults()$
+        +VoiceConfig getVoiceConfig(int voiceIndex)
+        +void setVoiceConfig(int voiceIndex, VoiceConfig config)
         +int getOctaveShift()
         +void setOctaveShift(int octaveShift)
         +int getGlobalVolume()
@@ -252,7 +261,10 @@ classDiagram
         -int instrument
         -int octave
         -int volume
-        -VoiceConfig(Voice voice, int octaveShift)
+        -VoiceConfig(Voice voice)
+        +VoiceConfig(VoiceConfig source)
+        +VoiceConfig defaults(int voiceIndex)$
+        +Voice getVoice()
         +VoiceConfig forVoice(int voiceIndex, PlayerConfig playerConfig)$
         +int getInstrument()
         +void setInstrument(int instrument)
@@ -284,30 +296,12 @@ classDiagram
         <<enumeration>>
         PIANO
         HARPSICHORD
-        MARIMBA
-        XYLOPHONE
         TUBULAR_BELLS
         CHURCH_ORGAN
         BANDONEON
-        GUITAR_ACOUSTIC
-        GUITAR_ELECTRIC
-        BASS_ACOUSTIC
-        VIOLIN
-        CELLO
-        TIMPANI
-        CHOIR_AAHS
-        TRUMPET
-        TROMBONE
-        FRENCH_HORN
-        ALTO_SAX
-        OBOE
         BASSOON
-        CLARINET
-        FLUTE
-        SYNTH_LEAD
         BAGPIPE
         AGOGO
-        SEASHORE
         -int program
         +int getProgram()
         +String getName()
@@ -338,11 +332,17 @@ classDiagram
     }
 
     class Timeline {
-        -List~List~Event~~ voices
+        -List~TimelineTrack~ voices
+        -List~TempoChange~ tempos
         -double length
+        -int initialBpm
         +Timeline(List~List~Event~~ voices)
+        +Timeline(List~TimelineTrack~ voices, int initialBpm, List~TempoChange~ tempos)
+        +List~TimelineTrack~ voices()
         +double length()
         +List~Integer~ offsetsAt(double fraction)
+        +List~VoiceState~ voicesAt(double fraction)
+        +int bpmAt(double fraction)
     }
 
     class TimelineEvent["Timeline.Event"] {
@@ -356,7 +356,52 @@ classDiagram
         +double end()
     }
 
-    class NoteMatch["Interpreter.NoteMatch"] {
+    class Interpretation {
+        -PlayerConfig settings
+        -StringBuilder pattern
+        -List~TimelineTrack~ tracks
+        -List~TempoChange~ tempos
+        -double beat
+    }
+
+    class InterpretationResult["Interpreter.Result"] {
+        <<record>>
+        +String pattern()
+        +Timeline timeline()
+    }
+
+    class TimelineTrack["Timeline.Track"] {
+        <<record>>
+        +int index()
+        +List~TimelineEvent~ events()
+        +List~VoiceChange~ changes()
+        +double entry()
+    }
+
+    class VoiceChange["Timeline.VoiceChange"] {
+        <<record>>
+        +double beat()
+        +int instrument()
+        +int volume()
+        +int octave()
+    }
+
+    class TempoChange["Timeline.TempoChange"] {
+        <<record>>
+        +double beat()
+        +int bpm()
+    }
+
+    class VoiceState["Timeline.VoiceState"] {
+        <<record>>
+        +int index()
+        +int instrument()
+        +int volume()
+        +int octave()
+        +Status status()
+    }
+
+    class NoteMatch["Interpretation.NoteMatch"] {
         <<record>>
         -int length
         -SoundToken noteToken

@@ -39,6 +39,7 @@ class InstrumentTest {
     "104, Sitar",
     "112, Tinkle Bell",
     "120, Guitar Fret Noise",
+    "122, Seashore",
     "127, Gunshot"
   })
   void givenProgramInEachFamily_whenCatalogQueried_thenReturnsGeneralMidiName(
@@ -55,8 +56,7 @@ class InstrumentTest {
     "TUBULAR_BELLS, 14, Tubular Bells",
     "BANDONEON, 23, Tango Accordion",
     "BAGPIPE, 109, Bagpipe",
-    "AGOGO, 113, Agogo",
-    "SEASHORE, 122, Seashore"
+    "AGOGO, 113, Agogo"
   })
   void givenNamedInstrument_whenQueried_thenUsesZeroBasedProgramAndCatalogName(
       final Instrument instrument, final int program, final String name) {

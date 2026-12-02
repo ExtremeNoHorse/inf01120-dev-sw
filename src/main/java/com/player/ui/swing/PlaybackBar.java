@@ -4,6 +4,8 @@ import com.player.config.PlayerConfig;
 import com.player.ui.MainPresenter;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -24,6 +26,7 @@ final class PlaybackBar {
   private final JLabel octaveShiftLabel = valueBox();
   private final JLabel bpmLabel = valueBox();
   private final JButton playButton;
+  private final List<JButton> settingButtons = new ArrayList<>();
   private boolean updating;
 
   PlaybackBar(final MainPresenter presenter) {
@@ -45,20 +48,20 @@ final class PlaybackBar {
     final JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, Theme.GAP, 0));
     controls.setOpaque(false);
     controls.add(
-        Theme.iconButton(
+        settingButton(
             "−", "Diminuir oitava de todas as vozes", () -> presenter.onOctaveShiftChange(-1)));
     octaveShiftLabel.setToolTipText("Deslocamento de oitava de todas as vozes");
     controls.add(octaveShiftLabel);
     controls.add(
-        Theme.iconButton(
+        settingButton(
             "+", "Aumentar oitava de todas as vozes", () -> presenter.onOctaveShiftChange(1)));
     controls.add(Theme.iconButton("|◀", "Voltar ao início", presenter::onRestart));
     controls.add(playButton);
     controls.add(Theme.iconButton("■", "Parar", presenter::onStop));
     controls.add(Theme.iconButton("▶|", "Próxima música", presenter::onNext));
-    controls.add(Theme.iconButton("−", "Diminuir BPM", () -> presenter.onBpmChange(-1)));
+    controls.add(settingButton("−", "Diminuir BPM", () -> presenter.onBpmChange(-1)));
     controls.add(bpmLabel);
-    controls.add(Theme.iconButton("+", "Aumentar BPM", () -> presenter.onBpmChange(1)));
+    controls.add(settingButton("+", "Aumentar BPM", () -> presenter.onBpmChange(1)));
     panel.add(controls, BorderLayout.CENTER);
 
     volume.setOpaque(false);
@@ -102,6 +105,17 @@ final class PlaybackBar {
       progress.setValue(permille);
       updating = false;
     }
+  }
+
+  void setConfigurationEditing(final boolean editable) {
+    settingButtons.forEach(button -> button.setEnabled(editable));
+    volume.setEnabled(editable);
+  }
+
+  private JButton settingButton(final String text, final String tooltip, final Runnable action) {
+    final JButton button = Theme.iconButton(text, tooltip, action);
+    settingButtons.add(button);
+    return button;
   }
 
   private static JLabel valueBox() {

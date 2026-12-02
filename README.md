@@ -25,7 +25,7 @@ Os 128 instrumentos General MIDI ficam em [general-midi.properties](src/main/res
 2. **RF02 — Salvar origem:** ao editar música importada, sobrescrever o TXT original sem apagá-lo ao remover a cópia da biblioteca.
 3. **RF03 — Interpretação:** mapear o texto caractere a caractere, com notas A–G, acidentes, sete durações, quatro vozes polifônicas, atraso e parâmetros por voz. A tabela completa está no [Mapa de Comandos](docs/MAPA_DE_COMANDOS.md).
 4. **RF04 — Reprodução:** tocar, pausar, retomar, parar, navegar e destacar o trecho corrente sem permitir edição durante o playback.
-5. **RF05 — Configuração:** ajustar BPM global, oitava e volume; aplicar instrumentos-base distintos às vozes e trocá-los por comandos do texto.
+5. **RF05 — Configuração:** ajustar BPM, volume geral e transposição global; configurar instrumento, volume e oitava de cada voz no painel **Vozes**, com valores iniciais independentes por música durante a sessão e acompanhamento dos comandos do texto.
 6. **RF06 — MIDI:** exportar MIDI válido no nome e diretório escolhidos pelo usuário, com confirmação antes de substituir um arquivo existente.
 7. **RF07 — Biblioteca:** renomear e deletar a cópia local de uma música.
 

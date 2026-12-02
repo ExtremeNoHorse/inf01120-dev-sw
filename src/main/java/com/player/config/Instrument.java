@@ -14,30 +14,12 @@ import java.util.Properties;
 public enum Instrument {
   PIANO(0),
   HARPSICHORD(6),
-  MARIMBA(12),
-  XYLOPHONE(13),
   TUBULAR_BELLS(14),
   CHURCH_ORGAN(19),
   BANDONEON(23),
-  GUITAR_ACOUSTIC(25),
-  GUITAR_ELECTRIC(27),
-  BASS_ACOUSTIC(32),
-  VIOLIN(40),
-  CELLO(42),
-  TIMPANI(47),
-  CHOIR_AAHS(52),
-  TRUMPET(56),
-  TROMBONE(57),
-  FRENCH_HORN(60),
-  ALTO_SAX(65),
-  OBOE(68),
   BASSOON(70),
-  CLARINET(71),
-  FLUTE(73),
-  SYNTH_LEAD(80),
   BAGPIPE(109),
-  AGOGO(113),
-  SEASHORE(122);
+  AGOGO(113);
 
   private static final int PROGRAM_COUNT = 128;
   private static final Map<Integer, String> GENERAL_MIDI_INSTRUMENTS =
