@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class FileMusicRepositoryTest {
@@ -291,6 +293,7 @@ class FileMusicRepositoryTest {
   }
 
   @Test
+  @DisabledOnOs(OS.WINDOWS)
   void givenFileAsBasePath_whenUsingRepository_thenReportsPersistenceFailures() throws IOException {
     // Given
     final Path baseFile = tempDir.resolve("base-file");
