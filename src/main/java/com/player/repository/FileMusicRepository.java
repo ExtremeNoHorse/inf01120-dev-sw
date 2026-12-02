@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -36,7 +35,6 @@ public final class FileMusicRepository implements MusicRepository {
    * @throws TtmException if directory creation fails
    */
   public FileMusicRepository(final String directoryPath) {
-    Objects.requireNonNull(directoryPath, "Directory path cannot be null");
     this.baseDir = Paths.get(directoryPath);
     try {
       if (!Files.exists(this.baseDir)) {
@@ -56,40 +54,16 @@ public final class FileMusicRepository implements MusicRepository {
 
   @Override
   public Music save(final Music music) {
-    prepareToSave(music);
-    return saveLibraryCopy(music);
-  }
-
-  @Override
-  public Music saveAndOverwriteSource(final Music music) {
-    prepareToSave(music);
+    final Path filePath = this.baseDir.resolve(music.getId() + FILE_EXTENSION);
     try {
       overwriteSource(music);
-    } catch (final IOException e) {
-      throw new TtmException(
-          ErrorCode.PERSISTENCE_FAILURE, "Falha ao salvar a música: " + music.getId(), e);
-    }
-    return saveLibraryCopy(music);
-  }
-
-  private static void prepareToSave(final Music music) {
-    Objects.requireNonNull(music, "Music cannot be null");
-    if (music.getId() == null || music.getId().trim().isEmpty()) {
-      music.setId(UUID.randomUUID().toString());
-    }
-  }
-
-  private Music saveLibraryCopy(final Music music) {
-    final Path filePath = baseDir.resolve(music.getId() + FILE_EXTENSION);
-    try {
-      final String content = music.getContent() != null ? music.getContent() : "";
-      Files.writeString(filePath, content);
-      final Properties names = loadNames();
+      Files.writeString(filePath, music.getContent());
+      final Properties metadata = this.loadMetadata();
       if (music.getName() != null) {
-        names.setProperty(music.getId(), music.getName());
+        metadata.setProperty(music.getId(), music.getName());
       }
-      storeSourcePath(names, music);
-      storeNames(names);
+      storeSourcePath(metadata, music);
+      this.storeMetadata(metadata);
       return music;
     } catch (final IOException e) {
       throw new TtmException(
@@ -99,29 +73,8 @@ public final class FileMusicRepository implements MusicRepository {
 
   @Override
   public Music getById(final String id) {
-    if (id == null || id.trim().isEmpty()) {
-      return null;
-    }
-    final Path filePath = baseDir.resolve(id + FILE_EXTENSION);
+    final Path filePath = this.baseDir.resolve(id + FILE_EXTENSION);
     return readLibraryMusic(filePath);
-  }
-
-  @Override
-  public Music getByPath(final Path path) {
-    return readExternalMusic(path);
-  }
-
-  private Music readExternalMusic(final Path path) {
-    try {
-      final Music music = readMusic(path);
-      if (music == null) {
-        return null;
-      }
-      restoreName(music, loadNames());
-      return music;
-    } catch (final IOException e) {
-      throw new TtmException(ErrorCode.PERSISTENCE_FAILURE, "Erro ao ler o arquivo: " + path, e);
-    }
   }
 
   private Music readLibraryMusic(final Path path) {
@@ -130,9 +83,9 @@ public final class FileMusicRepository implements MusicRepository {
       if (music == null) {
         return null;
       }
-      final Properties names = loadNames();
-      restoreName(music, names);
-      final String sourcePath = names.getProperty(sourceKey(music.getId()));
+      final Properties metadata = loadMetadata();
+      restoreName(music, metadata);
+      final String sourcePath = metadata.getProperty(sourceKey(music.getId()));
       if (sourcePath != null) {
         music.setSourcePath(Path.of(sourcePath));
       }
@@ -186,11 +139,11 @@ public final class FileMusicRepository implements MusicRepository {
     final Path filePath = baseDir.resolve(id + FILE_EXTENSION);
     try {
       Files.deleteIfExists(filePath);
-      final Properties names = loadNames();
-      final boolean metadataChanged = names.remove(id) != null;
-      final boolean sourceRemoved = names.remove(sourceKey(id)) != null;
+      final Properties metadata = loadMetadata();
+      final boolean metadataChanged = metadata.remove(id) != null;
+      final boolean sourceRemoved = metadata.remove(sourceKey(id)) != null;
       if (metadataChanged || sourceRemoved) {
-        storeNames(names);
+        storeMetadata(metadata);
       }
     } catch (final IOException e) {
       throw new TtmException(
@@ -198,21 +151,21 @@ public final class FileMusicRepository implements MusicRepository {
     }
   }
 
-  private Properties loadNames() throws IOException {
-    final Properties names = new Properties();
-    final Path metadata = baseDir.resolve(METADATA_FILE);
-    if (Files.exists(metadata)) {
-      try (Reader reader = Files.newBufferedReader(metadata, StandardCharsets.UTF_8)) {
-        names.load(reader);
+  private Properties loadMetadata() throws IOException {
+    final Properties metadata = new Properties();
+    final Path metadataPath = baseDir.resolve(METADATA_FILE);
+    if (Files.exists(metadataPath)) {
+      try (Reader reader = Files.newBufferedReader(metadataPath, StandardCharsets.UTF_8)) {
+        metadata.load(reader);
       }
     }
-    return names;
+    return metadata;
   }
 
-  private void storeNames(final Properties names) throws IOException {
+  private void storeMetadata(final Properties metadata) throws IOException {
     try (Writer writer =
         Files.newBufferedWriter(baseDir.resolve(METADATA_FILE), StandardCharsets.UTF_8)) {
-      names.store(writer, METADATA_COMMENT);
+      metadata.store(writer, METADATA_COMMENT);
     }
   }
 
@@ -227,16 +180,16 @@ public final class FileMusicRepository implements MusicRepository {
     Files.writeString(sourcePath, music.getContent() != null ? music.getContent() : "");
   }
 
-  private static void restoreName(final Music music, final Properties names) {
-    music.setName(names.getProperty(music.getId(), defaultName(music.getId())));
+  private static void restoreName(final Music music, final Properties metadata) {
+    music.setName(metadata.getProperty(music.getId(), defaultName(music.getId())));
   }
 
-  private static void storeSourcePath(final Properties names, final Music music) {
+  private static void storeSourcePath(final Properties metadata, final Music music) {
     final String key = sourceKey(music.getId());
     if (music.getSourcePath() == null) {
-      names.remove(key);
+      metadata.remove(key);
     } else {
-      names.setProperty(key, music.getSourcePath().toString());
+      metadata.setProperty(key, music.getSourcePath().toString());
     }
   }
 

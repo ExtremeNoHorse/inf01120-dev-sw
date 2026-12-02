@@ -19,8 +19,8 @@ public final class App {
   static void main() {
     final MusicRepository musicRepository = new FileMusicRepository("musics");
     final MusicLibrary musicLibrary = new MusicLibrary(musicRepository);
-    final DomainMapper domainMapper = DomainMapper.createDefault();
-    final PlayerConfig playerConfig = PlayerConfig.forVoice(0, PlayerConfig.DEFAULT_BPM);
+    final DomainMapper domainMapper = DomainMapper.defaults();
+    final PlayerConfig playerConfig = PlayerConfig.defaults();
     final Interpreter interpreter = new Interpreter(domainMapper, playerConfig);
     final AudioEngine audioEngine = new JFuguePlayer();
     final Player player = new Player(interpreter, audioEngine);

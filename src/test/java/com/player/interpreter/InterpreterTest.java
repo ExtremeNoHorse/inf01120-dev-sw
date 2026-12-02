@@ -18,12 +18,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class InterpreterTest {
+  private static final int CUSTOM_BPM = 90;
 
   private Interpreter interpreter;
 
   @BeforeEach
   void setUp() {
-    interpreter = new Interpreter();
+    interpreter = new Interpreter(DomainMapper.defaults(), PlayerConfig.defaults());
   }
 
   @Test
@@ -87,6 +88,15 @@ class InterpreterTest {
     assertTrue(result.contains("V1 I20 :CE(7,100) E5qa80"));
     assertTrue(result.contains("V2 I0 :CE(7,100) G4qa60"));
     assertTrue(result.contains("V3 I70 :CE(7,100) C3wa40"));
+  }
+
+  @Test
+  void givenInstrumentCommand_whenInterpret_thenAffectsOnlyItsVoice() {
+    // When
+    final String result = interpreter.interpret("OC\nC");
+
+    // Then
+    assertEquals("T120 V0 I6 :CE(7,100) I110 C6a100 V1 I20 :CE(7,100) C5a80", result);
   }
 
   @Test
@@ -161,27 +171,63 @@ class InterpreterTest {
     // Then
     assertEquals(
         "T120 V0 I6 :CE(7,100) C6qa100 T130 C6qa100 V1 I20 :CE(7,100) C5qa80 C5qa80", result);
+    assertEquals(PlayerConfig.DEFAULT_BPM, interpreter.getPlayerConfig().getGlobalBpm());
+  }
+
+  @Test
+  void givenVoiceOctaveCommand_whenInterpret_thenChangesOnlyThatVoice() {
+    // When
+    final String result = interpreter.interpret("?C:3\nC:3");
+
+    // Then
+    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I20 :CE(7,100) C5qa80", result);
   }
 
   @Test
   void givenUserSettings_whenInterpret_thenShiftsEveryVoiceAndUsesGlobalBpm() {
-    // Given: voice 0 one octave up, half volume and 90 BPM
-    final PlayerConfig settings = PlayerConfig.forVoice(0, 90);
-    settings.setOctave(settings.getBaseOctave() + 1);
-    settings.setVolume(settings.getBaseVolume() / 2);
+    // Given: all voices one octave up, half volume and 90 BPM
+    final PlayerConfig settings = PlayerConfig.defaults();
+    settings.setGlobalBpm(CUSTOM_BPM);
+    settings.setOctaveShift(1);
+    settings.setGlobalVolume(settings.getGlobalVolume() / 2);
 
     // When
     interpreter.configure(settings);
     final String result = interpreter.interpret("C:3\nC:3");
 
     // Then: octaves go 6 -> 7 and 5 -> 6; velocities stay, channel volume becomes 50
-    assertEquals("T90 V0 I6 :CE(7,50) C7qa100 V1 I20 :CE(7,50) C6qa80", result);
+    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,50) C7qa100 V1 I20 :CE(7,50) C6qa80", result);
+  }
+
+  @Test
+  void givenConstructorSettings_whenChangedExternally_thenKeepsOriginalSettings() {
+    final PlayerConfig settings = PlayerConfig.defaults();
+    final Interpreter configured = new Interpreter(DomainMapper.defaults(), settings);
+
+    settings.setGlobalBpm(CUSTOM_BPM);
+    settings.setGlobalVolume(0);
+    settings.setOctaveShift(1);
+
+    assertEquals("T120 V0 I6 :CE(7,100) A6a100", configured.interpret("A"));
+  }
+
+  @Test
+  void givenConfiguredSettings_whenChangedExternally_thenKeepsConfiguredSettings() {
+    final PlayerConfig settings = new PlayerConfig(1, 0, CUSTOM_BPM);
+    interpreter.configure(settings);
+
+    settings.setGlobalBpm(PlayerConfig.DEFAULT_BPM);
+    settings.setGlobalVolume(PlayerConfig.DEFAULT_VOLUME);
+    settings.setOctaveShift(PlayerConfig.DEFAULT_OCTAVE_SHIFT);
+
+    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,0) A7a100", interpreter.interpret("A"));
   }
 
   @Test
   void givenSettingsWithZeroVolume_whenInterpret_thenMutesChannelButKeepsVelocity() {
     // Given
-    final PlayerConfig settings = new PlayerConfig(0, 6, 0, 120);
+    final PlayerConfig settings =
+        new PlayerConfig(PlayerConfig.DEFAULT_OCTAVE_SHIFT, 0, PlayerConfig.DEFAULT_BPM);
 
     // When
     interpreter.configure(settings);
@@ -190,14 +236,37 @@ class InterpreterTest {
     assertEquals("T120 V0 I6 :CE(7,0) C6qa100", interpreter.interpret("C:3"));
   }
 
+  @ParameterizedTest
+  @CsvSource({"1, 7, 6, 5, 4", "-1, 5, 4, 3, 2", "3, 9, 8, 7, 6", "-6, 0, 0, 0, 0"})
+  void givenOctaveShift_whenInterpret_thenPreservesVoiceRegistersAndOctaveLimits(
+      final int octaveShift,
+      final int sopranoOctave,
+      final int altoOctave,
+      final int tenorOctave,
+      final int bassOctave) {
+    // Given
+    final PlayerConfig settings = PlayerConfig.defaults();
+    settings.setOctaveShift(octaveShift);
+    interpreter.configure(settings);
+
+    // When
+    final String result = interpreter.interpret("C\nC\nC\nC");
+
+    // Then
+    assertEquals(
+        ("T120 V0 I6 :CE(7,100) C%da100 V1 I20 :CE(7,100) C%da80 "
+                + "V2 I0 :CE(7,100) C%da60 V3 I70 :CE(7,100) C%da40")
+            .formatted(sopranoOctave, altoOctave, tenorOctave, bassOctave),
+        result);
+  }
+
   @Test
   void givenMappedNullCommand_whenInterpret_thenSkipsTheToken() {
     // Given
     final Map<String, Command> table = new HashMap<>();
     table.put("C", null);
     final Interpreter customInterpreter =
-        new Interpreter(
-            new DomainMapper(table), PlayerConfig.forVoice(0, PlayerConfig.DEFAULT_BPM));
+        new Interpreter(new DomainMapper(table), PlayerConfig.defaults());
 
     // When & Then
     assertEquals("T120 V0 I6 :CE(7,100)", customInterpreter.interpret("C"));
@@ -207,10 +276,9 @@ class InterpreterTest {
   void givenCommandReturningNull_whenInterpret_thenSkipsItsResult() {
     // Given
     final Map<String, Command> table = new HashMap<>();
-    table.put("?", _ -> null);
+    table.put("?", (playerConfig, voiceConfig) -> null);
     final Interpreter customInterpreter =
-        new Interpreter(
-            new DomainMapper(table), PlayerConfig.forVoice(0, PlayerConfig.DEFAULT_BPM));
+        new Interpreter(new DomainMapper(table), PlayerConfig.defaults());
 
     // When & Then
     assertEquals("T120 V0 I6 :CE(7,100)", customInterpreter.interpret("?"));

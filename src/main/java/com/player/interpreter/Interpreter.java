@@ -1,6 +1,8 @@
 package com.player.interpreter;
 
 import com.player.config.PlayerConfig;
+import com.player.config.Voice;
+import com.player.config.VoiceConfig;
 import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import com.player.interpreter.domain.DomainMapper;
@@ -14,8 +16,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Interprets textual input into JFugue musical patterns, applying Phase 2 polyphonic voice
- * separation and mapping rules.
+ * Interprets textual input into JFugue musical patterns, applying polyphonic voice separation and
+ * mapping rules.
  */
 public final class Interpreter {
   private static final Pattern DELAY_PATTERN = Pattern.compile("^\\[(\\d+)]\\s*");
@@ -25,18 +27,13 @@ public final class Interpreter {
 
   private final DomainMapper mapper;
   private PlayerConfig playerConfig;
-  private StringBuilder pattern;
+  private StringBuilder pattern = new StringBuilder();
   private final List<List<Timeline.Event>> events = new ArrayList<>();
   private int lineStart;
   private int charOffset;
   private double beat;
 
   private record NoteMatch(int length, SoundToken noteToken) {}
-
-  /** Constructs an {@code Interpreter} using the default mapper and configuration. */
-  public Interpreter() {
-    this(DomainMapper.createDefault(), PlayerConfig.forVoice(0, PlayerConfig.DEFAULT_BPM));
-  }
 
   /**
    * Constructs an {@code Interpreter} with a specified domain mapper and base configuration.
@@ -45,19 +42,17 @@ public final class Interpreter {
    * @param playerConfig the playback configuration
    */
   public Interpreter(final DomainMapper mapper, final PlayerConfig playerConfig) {
-    this.mapper = Objects.requireNonNull(mapper, "DomainMapper cannot be null");
-    this.playerConfig = Objects.requireNonNull(playerConfig, "PlayerConfig cannot be null");
-    this.pattern = new StringBuilder();
+    this.mapper = mapper;
+    this.playerConfig = new PlayerConfig(playerConfig);
   }
 
   /**
    * Replaces the playback configuration used by the next interpretations.
    *
    * @param config the new playback configuration
-   * @throws NullPointerException if config is null
    */
   public void configure(final PlayerConfig config) {
-    this.playerConfig = Objects.requireNonNull(config, "PlayerConfig cannot be null");
+    this.playerConfig = new PlayerConfig(config);
   }
 
   /**
@@ -85,17 +80,15 @@ public final class Interpreter {
   /**
    * Interprets text into a polyphonic JFugue pattern string using the current configuration.
    *
-   * <p>The configuration's BPM is global. Its octave shifts every voice relative to the base
-   * octave, so each voice keeps its own register (soprano stays above bass). Its volume sets the
-   * MIDI channel volume of every voice, acting as a master volume over the note velocities (which
-   * the space command keeps doubling).
+   * <p>The global configuration supplies BPM, channel volume, and octave shift. Each voice gets its
+   * own mutable {@link VoiceConfig}, initialized from {@link Voice} defaults.
    *
    * @param text the input text, where each line corresponds to an independent voice
    * @return the compiled JFugue pattern string
    * @throws TtmException if input is null
    */
   public String interpret(final String text) {
-    final PlayerConfig settings = this.playerConfig;
+    final PlayerConfig settings = new PlayerConfig(this.playerConfig);
     events.clear();
     if (text == null) {
       throw new TtmException(ErrorCode.INVALID_INPUT, "Input text cannot be null");
@@ -105,7 +98,7 @@ public final class Interpreter {
     }
 
     this.pattern = new StringBuilder();
-    this.pattern.append(JFugueTokenFactory.tempo(settings.getBpm())).append(SPACE);
+    this.pattern.append(JFugueTokenFactory.tempo(settings.getGlobalBpm())).append(SPACE);
 
     final String[] lines = text.split("\\r?\\n");
 
@@ -113,7 +106,7 @@ public final class Interpreter {
     for (int voiceIndex = 0; voiceIndex < lines.length; voiceIndex++) {
       final String rawLine = lines[voiceIndex];
       if (!rawLine.trim().isEmpty()) {
-        processVoiceLine(rawLine, voiceIndex, settings.forVoice(voiceIndex), settings.getVolume());
+        processVoiceLine(rawLine, voiceIndex, settings);
       }
       final int lineEnd = lineStart + rawLine.length();
       lineStart =
@@ -124,16 +117,14 @@ public final class Interpreter {
   }
 
   private void processVoiceLine(
-      final String rawLine,
-      final int voiceIndex,
-      final PlayerConfig voiceConfig,
-      final int channelVolume) {
+      final String rawLine, final int voiceIndex, final PlayerConfig settings) {
+    final VoiceConfig voiceConfig = VoiceConfig.forVoice(voiceIndex, settings);
     events.add(new ArrayList<>());
     beat = 0;
     charOffset = lineStart;
     pattern.append(JFugueTokenFactory.voice(voiceIndex)).append(SPACE);
     pattern.append(JFugueTokenFactory.instrument(voiceConfig.getInstrument())).append(SPACE);
-    pattern.append(JFugueTokenFactory.channelVolume(channelVolume)).append(SPACE);
+    pattern.append(JFugueTokenFactory.channelVolume(settings.getGlobalVolume())).append(SPACE);
 
     String line = rawLine;
 
@@ -147,7 +138,8 @@ public final class Interpreter {
       line = line.substring(delayMatcher.end());
     }
 
-    processLineCharacters(line, voiceConfig, lineStart + rawLine.length() - line.length());
+    processLineCharacters(
+        line, settings, voiceConfig, lineStart + rawLine.length() - line.length());
   }
 
   private static int delayBeats(final String value) {
@@ -164,14 +156,17 @@ public final class Interpreter {
   }
 
   private void processLineCharacters(
-      final String line, final PlayerConfig voiceConfig, final int firstOffset) {
+      final String line,
+      final PlayerConfig settings,
+      final VoiceConfig voiceConfig,
+      final int firstOffset) {
     SoundToken lastNoteToken = null;
     int index = 0;
     while (index < line.length()) {
       charOffset = firstOffset + index;
       final String remainder = line.substring(index);
 
-      final NoteMatch noteMatch = tryProcessStructuredNote(remainder, voiceConfig);
+      final NoteMatch noteMatch = tryProcessStructuredNote(remainder, settings, voiceConfig);
       if (noteMatch != null) {
         if (noteMatch.noteToken() != null) {
           lastNoteToken = noteMatch.noteToken();
@@ -181,28 +176,29 @@ public final class Interpreter {
       }
 
       final char ch = line.charAt(index);
-      processSingleCharacter(ch, voiceConfig, lastNoteToken);
+      processSingleCharacter(ch, settings, voiceConfig, lastNoteToken);
       lastNoteToken = null;
       index++;
     }
   }
 
   private NoteMatch tryProcessStructuredNote(
-      final String remainder, final PlayerConfig voiceConfig) {
+      final String remainder, final PlayerConfig settings, final VoiceConfig voiceConfig) {
     final String noteToken = DomainMapper.matchNoteToken(remainder);
     if (noteToken == null) {
       return null;
     }
-    final SoundToken executedNote = executeCommandToken(noteToken, voiceConfig);
+    final SoundToken executedNote = executeCommandToken(noteToken, settings, voiceConfig);
     return new NoteMatch(noteToken.length(), executedNote);
   }
 
-  private SoundToken executeCommandToken(final String token, final PlayerConfig voiceConfig) {
+  private SoundToken executeCommandToken(
+      final String token, final PlayerConfig settings, final VoiceConfig voiceConfig) {
     final Command cmd = mapper.toDomain(token);
     if (cmd == null) {
       return null;
     }
-    final SoundToken result = cmd.execute(voiceConfig);
+    final SoundToken result = cmd.execute(settings, voiceConfig);
     if (result != null && !result.token().isEmpty()) {
       appendToken(result);
       return result;
@@ -211,10 +207,13 @@ public final class Interpreter {
   }
 
   private void processSingleCharacter(
-      final char ch, final PlayerConfig voiceConfig, final SoundToken lastNoteToken) {
+      final char ch,
+      final PlayerConfig settings,
+      final VoiceConfig voiceConfig,
+      final SoundToken lastNoteToken) {
     if (isLowercaseNoteRest(ch)) {
       appendToken(SoundToken.rest());
-    } else if (!tryExecuteMappedCommand(ch, voiceConfig)) {
+    } else if (!tryExecuteMappedCommand(ch, settings, voiceConfig)) {
       emitFallbackToken(lastNoteToken);
     }
   }
@@ -223,10 +222,11 @@ public final class Interpreter {
     return ch >= 'a' && ch <= 'g';
   }
 
-  private boolean tryExecuteMappedCommand(final char ch, final PlayerConfig voiceConfig) {
+  private boolean tryExecuteMappedCommand(
+      final char ch, final PlayerConfig settings, final VoiceConfig voiceConfig) {
     final String charStr = String.valueOf(ch);
     if (mapper.supports(charStr)) {
-      executeCommandToken(charStr, voiceConfig);
+      executeCommandToken(charStr, settings, voiceConfig);
       return true;
     }
     return false;
@@ -238,7 +238,7 @@ public final class Interpreter {
 
   /** Appends a token to the pattern and, if it is a sound, records when it sounds. */
   private void appendToken(final SoundToken soundToken) {
-    pattern.append(soundToken.token()).append(SPACE);
+    this.pattern.append(soundToken.token()).append(SPACE);
     if (soundToken.isSound()) {
       final double end = beat + soundToken.duration().getBeats();
       events.getLast().add(new Timeline.Event(charOffset, beat, end));

@@ -3,6 +3,8 @@ package com.player.interpreter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.player.config.PlayerConfig;
+import com.player.interpreter.domain.DomainMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +18,8 @@ class TimelineTest {
   private static final int SECOND_LINE_START = 4;
   private static final int SECOND_LINE_START_CRLF = 5;
 
-  private final Interpreter interpreter = new Interpreter();
+  private final Interpreter interpreter =
+      new Interpreter(DomainMapper.defaults(), PlayerConfig.defaults());
 
   @Test
   void givenDifferentDurations_whenHalfway_thenStillOnTheLongNote() {

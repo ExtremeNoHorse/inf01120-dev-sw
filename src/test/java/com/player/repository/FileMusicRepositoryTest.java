@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -102,21 +101,6 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenMusicWithoutId_whenSave_thenGeneratesIdAndPersists() {
-    // Given
-    final Music music = new Music(null, "No ID Song", "C D E");
-
-    // When
-    final Music saved = repository.save(music);
-
-    // Then
-    assertNotNull(saved.getId());
-    final Music loaded = repository.getById(saved.getId());
-    assertNotNull(loaded);
-    assertEquals("C D E", loaded.getContent());
-  }
-
-  @Test
   void givenExistingMusic_whenSaveAgain_thenOverwritesFile() {
     // Given
     final Music music = new Music("overwrite-id", "Original", "Original Content");
@@ -133,33 +117,11 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenFile_whenGetByPath_thenReturnsMusic() throws IOException {
-    // Given
-    final Path filePath = tempDir.resolve("direct-file.txt");
-    Files.writeString(filePath, "Direct file content");
-
-    // When
-    final Music loaded = repository.getByPath(filePath);
-
-    // Then
-    assertNotNull(loaded);
-    assertEquals("direct-file", loaded.getId());
-    assertEquals("Direct file content", loaded.getContent());
-  }
-
-  @Test
   void givenNonExistentId_whenGetById_thenReturnsNull() {
     // Given & When & Then
     assertNull(repository.getById("does-not-exist"));
     assertNull(repository.getById(null));
     assertNull(repository.getById("  "));
-  }
-
-  @Test
-  void givenNonExistentPath_whenGetByPath_thenReturnsNull() {
-    // Given & When & Then
-    assertNull(repository.getByPath(null));
-    assertNull(repository.getByPath(tempDir.resolve("non-existent.txt")));
   }
 
   @Test
@@ -239,50 +201,6 @@ class FileMusicRepositoryTest {
   }
 
   @Test
-  void givenBlankIdAndNullContent_whenSaved_thenGeneratesIdAndStoresEmptyContent() {
-    // Given
-    final Music music = new Music("  ", "Blank ID", null);
-
-    // When
-    repository.save(music);
-
-    // Then
-    assertNotNull(music.getId());
-    assertEquals("", repository.getById(music.getId()).getContent());
-  }
-
-  @Test
-  void givenRootPath_whenLoaded_thenReturnsNull() {
-    // Given & When & Then
-    assertNull(repository.getByPath(tempDir.getRoot()));
-  }
-
-  @Test
-  void givenShortExtensionlessFile_whenLoaded_thenUsesShortName() throws IOException {
-    // Given
-    final Path filePath = tempDir.resolve("a");
-    Files.writeString(filePath, TEST_CONTENT);
-
-    // When
-    final Music loaded = repository.getByPath(filePath);
-
-    // Then
-    assertEquals("a", loaded.getId());
-    assertEquals("Música a", loaded.getName());
-    assertEquals(TEST_CONTENT, loaded.getContent());
-  }
-
-  @Test
-  void givenDirectoryPath_whenLoaded_thenThrowsPersistenceFailure() {
-    // When & Then
-    final TtmException exception =
-        assertThrows(TtmException.class, () -> repository.getByPath(tempDir));
-
-    // Then
-    assertEquals(ErrorCode.PERSISTENCE_FAILURE, exception.getCode());
-  }
-
-  @Test
   void givenBrokenTextLink_whenFindingAll_thenSkipsMissingTarget() throws IOException {
     // Given
     final Path brokenLink = tempDir.resolve("broken.txt");
@@ -331,7 +249,7 @@ class FileMusicRepositoryTest {
     music.setContent("Updated content");
 
     // When & Then
-    assertThrows(TtmException.class, () -> repository.saveAndOverwriteSource(music));
+    assertThrows(TtmException.class, () -> repository.save(music));
     assertEquals(TEST_CONTENT, repository.getById(music.getId()).getContent());
   }
 }

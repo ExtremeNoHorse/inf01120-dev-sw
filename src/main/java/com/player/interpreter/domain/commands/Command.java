@@ -1,6 +1,7 @@
 package com.player.interpreter.domain.commands;
 
 import com.player.config.PlayerConfig;
+import com.player.config.VoiceConfig;
 
 /**
  * Represents an executable command within the interpreter domain.
@@ -12,10 +13,11 @@ import com.player.config.PlayerConfig;
 public interface Command {
 
   /**
-   * Executes the command, applying its specific logic to the provided player configuration.
+   * Executes the command using the global settings and current voice state.
    *
-   * @param config the {@link PlayerConfig} instance to be modified or acted upon by this command
+   * @param playerConfig global playback settings
+   * @param voiceConfig mutable settings for the voice being interpreted
    * @return a {@link SoundToken} resulting from the command execution
    */
-  SoundToken execute(final PlayerConfig config);
+  SoundToken execute(final PlayerConfig playerConfig, final VoiceConfig voiceConfig);
 }

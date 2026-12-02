@@ -2,204 +2,119 @@ package com.player.config;
 
 import java.util.Objects;
 
-/**
- * Represents the configuration settings for musical playback, including instrument selection,
- * octave, volume, and tempo (BPM).
- *
- * <p>Supports voice-specific base parameters for polyphony in Phase 2.
- */
+/** Global playback settings: octave shift, channel volume, and tempo. */
 public final class PlayerConfig {
   public static final int DEFAULT_BPM = 120;
   public static final int MIN_BPM = 20;
   public static final int MAX_BPM = 300;
   public static final int BPM_DELTA = 10;
 
+  public static final int DEFAULT_VOLUME = 100;
   public static final int MIN_VOLUME = 0;
   public static final int MAX_VOLUME = 127;
 
-  public static final int MIN_OCTAVE = 0;
-  public static final int MAX_OCTAVE = 9;
+  public static final int DEFAULT_OCTAVE_SHIFT = 0;
+  // Preserve the existing octave control's transposition range.
+  public static final int MIN_OCTAVE_SHIFT = -6;
+  public static final int MAX_OCTAVE_SHIFT = 3;
 
-  public static final int MIN_INSTRUMENT = 0;
-  public static final int MAX_INSTRUMENT = 127;
-
-  private int instrument;
-  private int octave;
-  private int volume;
-  private int bpm;
-
-  private final int baseOctave;
-  private final int baseVolume;
-  private final int baseInstrument;
+  private int octaveShift;
+  private int globalVolume;
+  private int globalBpm;
 
   /**
-   * Constructs a new {@code PlayerConfig} instance with the specified parameters.
+   * Constructs global settings with the octave shift, channel volume, and tempo.
    *
-   * @param instrument the identifier of the instrument to be used (0-127)
-   * @param octave the octave level for playback
-   * @param volume the volume level (0-127)
-   * @param bpm the beats per minute (tempo) for playback
+   * @param octaveShift the octave shift applied to all voices
+   * @param globalVolume the global MIDI channel volume (0-127)
+   * @param globalBpm the global tempo in beats per minute
    */
-  public PlayerConfig(final int instrument, final int octave, final int volume, final int bpm) {
-    this(instrument, octave, volume, bpm, octave, volume, instrument);
+  public PlayerConfig(final int octaveShift, final int globalVolume, final int globalBpm) {
+    this.setOctaveShift(octaveShift);
+    this.setGlobalVolume(globalVolume);
+    this.setGlobalBpm(globalBpm);
   }
 
   /**
-   * Copies another configuration, including its voice base parameters.
+   * Copies the global settings.
    *
-   * @param source configuration to copy
+   * @param source the settings to copy
    */
   public PlayerConfig(final PlayerConfig source) {
-    final PlayerConfig config = Objects.requireNonNull(source, "PlayerConfig cannot be null");
-    this.instrument = config.instrument;
-    this.octave = config.octave;
-    this.volume = config.volume;
-    this.bpm = config.bpm;
-    this.baseOctave = config.baseOctave;
-    this.baseVolume = config.baseVolume;
-    this.baseInstrument = config.baseInstrument;
-  }
-
-  private PlayerConfig(
-      final int instrument,
-      final int octave,
-      final int volume,
-      final int bpm,
-      final int baseOctave,
-      final int baseVolume,
-      final int baseInstrument) {
-    this.baseOctave = Math.clamp(baseOctave, MIN_OCTAVE, MAX_OCTAVE);
-    this.baseVolume = Math.clamp(baseVolume, MIN_VOLUME, MAX_VOLUME);
-    this.baseInstrument = Math.clamp(baseInstrument, MIN_INSTRUMENT, MAX_INSTRUMENT);
-    this.setInstrument(instrument);
-    this.setOctave(octave);
-    this.setVolume(volume);
-    this.setBpm(bpm);
+    this.octaveShift = source.octaveShift;
+    this.globalVolume = source.globalVolume;
+    this.globalBpm = source.globalBpm;
   }
 
   /**
-   * Factory method creating a {@code PlayerConfig} tailored for a specific voice (0 to 3+).
+   * Creates the default global playback settings.
    *
-   * @param voiceIndex index of the voice (0 = soprano, 1 = alto, 2 = tenor, 3 = bass)
-   * @param bpm the global tempo
-   * @return initialized {@link PlayerConfig}
+   * @return the default playback settings
    */
-  public static PlayerConfig forVoice(final int voiceIndex, final int bpm) {
-    final Voice voice = Voice.forIndex(voiceIndex);
-    final int baseOct = voice.getBaseOctave();
-    final int baseVol = voice.getBaseVolume();
-    final int baseInst = voice.getInstrument().getProgram();
-    return new PlayerConfig(baseInst, baseOct, baseVol, bpm, baseOct, baseVol, baseInst);
+  public static PlayerConfig defaults() {
+    return new PlayerConfig(DEFAULT_OCTAVE_SHIFT, DEFAULT_VOLUME, DEFAULT_BPM);
   }
 
   /**
-   * Creates this configuration's voice-specific settings, preserving its relative octave shift.
+   * Returns the octave shift applied to each voice's default octave.
    *
-   * @param voiceIndex index of the voice (0 = soprano, 1 = alto, 2 = tenor, 3 = bass)
-   * @return initialized voice-specific configuration
+   * @return the octave shift for all voices
    */
-  public PlayerConfig forVoice(final int voiceIndex) {
-    final PlayerConfig voiceConfig = forVoice(voiceIndex, bpm);
-    voiceConfig.setOctave(voiceConfig.octave + octave - baseOctave);
-    return voiceConfig;
-  }
-
-  public int getInstrument() {
-    return instrument;
+  public int getOctaveShift() {
+    return octaveShift;
   }
 
   /**
-   * Sets a new instrument identifier for the player with boundary clamping.
+   * Sets the octave shift, clamped to the global control's range.
    *
-   * @param instrument the new instrument identifier
+   * @param octaveShift the octave shift applied to all voices
    */
-  public void setInstrument(final int instrument) {
-    this.instrument = Math.clamp(instrument, MIN_INSTRUMENT, MAX_INSTRUMENT);
+  public void setOctaveShift(final int octaveShift) {
+    this.octaveShift = Math.clamp(octaveShift, MIN_OCTAVE_SHIFT, MAX_OCTAVE_SHIFT);
   }
 
-  public int getOctave() {
-    return octave;
+  public int getGlobalVolume() {
+    return globalVolume;
   }
 
   /**
-   * Sets a new octave level for playback.
+   * Sets global MIDI channel volume with boundary clamping.
    *
-   * @param octave the new octave level
+   * @param globalVolume the MIDI channel volume (0-127)
    */
-  public void setOctave(final int octave) {
-    this.octave = Math.clamp(octave, MIN_OCTAVE, MAX_OCTAVE);
+  public void setGlobalVolume(final int globalVolume) {
+    this.globalVolume = Math.clamp(globalVolume, MIN_VOLUME, MAX_VOLUME);
   }
 
-  public int getVolume() {
-    return volume;
-  }
-
-  /**
-   * Sets a new volume level for playback with boundary clamping.
-   *
-   * @param volume the new volume level (0-127)
-   */
-  public void setVolume(final int volume) {
-    this.volume = Math.clamp(volume, MIN_VOLUME, MAX_VOLUME);
-  }
-
-  public int getBpm() {
-    return bpm;
+  public int getGlobalBpm() {
+    return globalBpm;
   }
 
   /**
    * Sets tempo in BPM with boundary clamping.
    *
-   * @param bpm tempo in BPM
+   * @param globalBpm the tempo in beats per minute
    */
-  public void setBpm(final int bpm) {
-    this.bpm = Math.clamp(bpm, MIN_BPM, MAX_BPM);
-  }
-
-  public int getBaseOctave() {
-    return baseOctave;
-  }
-
-  public int getBaseVolume() {
-    return baseVolume;
-  }
-
-  public int getBaseInstrument() {
-    return baseInstrument;
-  }
-
-  /** Raises the current octave by one, returning to the voice base octave at the upper limit. */
-  public void increaseOctaveRelative() {
-    this.octave = this.octave == MAX_OCTAVE ? baseOctave : this.octave + 1;
-  }
-
-  /** Lowers the current octave by one, returning to the voice base octave at the lower limit. */
-  public void decreaseOctaveRelative() {
-    this.octave = this.octave == MIN_OCTAVE ? baseOctave : this.octave - 1;
-  }
-
-  /** Doubles current volume, clamping to maximum allowable volume (127). */
-  public void doubleVolume() {
-    final int doubled = this.volume * 2;
-    this.volume = Math.clamp(doubled, MIN_VOLUME, MAX_VOLUME);
+  public void setGlobalBpm(final int globalBpm) {
+    this.globalBpm = Math.clamp(globalBpm, MIN_BPM, MAX_BPM);
   }
 
   /**
    * Increases global BPM by delta.
    *
-   * @param delta beats to add
+   * @param delta the increase in beats per minute
    */
   public void increaseBpm(final int delta) {
-    this.setBpm(this.bpm + delta);
+    this.setGlobalBpm(this.globalBpm + delta);
   }
 
   /**
    * Decreases global BPM by delta.
    *
-   * @param delta beats to subtract
+   * @param delta the decrease in beats per minute
    */
   public void decreaseBpm(final int delta) {
-    this.setBpm(this.bpm - delta);
+    this.setGlobalBpm(this.globalBpm - delta);
   }
 
   @Override
@@ -210,14 +125,13 @@ public final class PlayerConfig {
     if (!(obj instanceof PlayerConfig other)) {
       return false;
     }
-    return this.instrument == other.instrument
-        && this.octave == other.octave
-        && this.volume == other.volume
-        && this.bpm == other.bpm;
+    return this.octaveShift == other.octaveShift
+        && this.globalVolume == other.globalVolume
+        && this.globalBpm == other.globalBpm;
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(this.instrument, this.octave, this.volume, this.bpm);
+    return Objects.hash(this.octaveShift, this.globalVolume, this.globalBpm);
   }
 }

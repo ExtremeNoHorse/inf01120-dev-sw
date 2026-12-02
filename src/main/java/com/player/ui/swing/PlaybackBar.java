@@ -11,7 +11,7 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.SwingConstants;
 
-/** Bottom bar: progress, octave, previous, play/pause, next, BPM and volume (croqui). */
+/** Bottom bar: progress, octave shift, previous, play/pause, next, BPM and volume (croqui). */
 final class PlaybackBar {
   private static final int PROGRESS_MAX = 1000;
   private static final String PLAY = "▶";
@@ -21,7 +21,7 @@ final class PlaybackBar {
   private final JSlider progress = new JSlider(0, PROGRESS_MAX, 0);
   private final JSlider volume =
       new JSlider(PlayerConfig.MIN_VOLUME, PlayerConfig.MAX_VOLUME, PlayerConfig.MAX_VOLUME);
-  private final JLabel octaveLabel = valueBox();
+  private final JLabel octaveShiftLabel = valueBox();
   private final JLabel bpmLabel = valueBox();
   private final JButton playButton;
   private boolean updating;
@@ -44,9 +44,14 @@ final class PlaybackBar {
 
     final JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, Theme.GAP, 0));
     controls.setOpaque(false);
-    controls.add(Theme.iconButton("−", "Diminuir oitava", () -> presenter.onOctaveChange(-1)));
-    controls.add(octaveLabel);
-    controls.add(Theme.iconButton("+", "Aumentar oitava", () -> presenter.onOctaveChange(1)));
+    controls.add(
+        Theme.iconButton(
+            "−", "Diminuir oitava de todas as vozes", () -> presenter.onOctaveShiftChange(-1)));
+    octaveShiftLabel.setToolTipText("Deslocamento de oitava de todas as vozes");
+    controls.add(octaveShiftLabel);
+    controls.add(
+        Theme.iconButton(
+            "+", "Aumentar oitava de todas as vozes", () -> presenter.onOctaveShiftChange(1)));
     controls.add(Theme.iconButton("|◀", "Voltar ao início", presenter::onRestart));
     controls.add(playButton);
     controls.add(Theme.iconButton("■", "Parar", presenter::onStop));
@@ -75,8 +80,8 @@ final class PlaybackBar {
     return panel;
   }
 
-  void showSettings(final int octave, final int bpm, final int volumeValue) {
-    octaveLabel.setText(box("OITAVA", octave));
+  void showSettings(final int octaveShift, final int bpm, final int volumeValue) {
+    octaveShiftLabel.setText(box("DESLOC.<br>OITAVA", octaveShift));
     bpmLabel.setText(box("BPM", bpm));
     updating = true;
     volume.setValue(volumeValue);
