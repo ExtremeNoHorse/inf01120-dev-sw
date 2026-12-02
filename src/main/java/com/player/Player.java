@@ -51,16 +51,6 @@ public final class Player {
     return result.timeline();
   }
 
-  /**
-   * Computes when each character of the given text sounds, to follow the playback in the text.
-   *
-   * @param content the music text
-   * @return the timeline of the text
-   */
-  public Timeline timeline(final String content) {
-    return interpreter.timeline(content);
-  }
-
   /** Pauses the currently playing track. */
   public void pause() {
     audioEngine.pause();

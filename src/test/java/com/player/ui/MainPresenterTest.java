@@ -17,7 +17,6 @@ import com.player.interpreter.domain.DomainMapper;
 import com.player.repository.FileMusicRepository;
 import com.player.repository.Music;
 import com.player.usecase.MusicLibrary;
-import com.player.validation.InputValidator;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +30,9 @@ import javax.sound.midi.Track;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MainPresenterTest {
   private static final long LENGTH = 1000;
@@ -63,7 +65,7 @@ class MainPresenterTest {
     view = new FakeView();
     library = new MusicLibrary(new FileMusicRepository(dir.resolve("musics").toString()));
     player = new Player(new Interpreter(DomainMapper.defaults(), PlayerConfig.defaults()), engine);
-    presenter = new MainPresenter(library, player, new InputValidator());
+    presenter = new MainPresenter(library, player);
     presenter.attach(view);
   }
 
@@ -224,6 +226,26 @@ class MainPresenterTest {
     // Then
     assertTrue(Files.exists(view.exportFile));
     assertEquals(1, view.infos.size());
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {" \t\n"})
+  void givenMissingText_whenPlayingOrExporting_thenRejectsWithoutOverwritingExistingFile(
+      final String text) throws IOException {
+    final Music music = openNew(SONG);
+    view.editorText = text;
+    view.exportFile = tempDir.resolve("existing.mid");
+    final String original = "existing recording";
+    Files.writeString(view.exportFile, original);
+
+    presenter.onPlayPause();
+    presenter.onExport(music);
+
+    assertNull(engine.played);
+    assertEquals(2, view.errors.size());
+    assertEquals(original, Files.readString(view.exportFile));
+    assertTrue(view.configurationEditable);
   }
 
   @Test

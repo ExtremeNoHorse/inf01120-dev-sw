@@ -239,7 +239,7 @@ class PlayerTest {
       assertEquals(played, midiEvents(sequence(mockAudioEngine.getPlayedPattern())));
     }
     assertEquals(settings, player.getPlayerConfig());
-    assertEquals(timeline.voicesAt(1), player.timeline(music.getContent()).voicesAt(1));
+    assertEquals(timeline.voicesAt(1), player.play(music).voicesAt(1));
   }
 
   private static Sequence sequence(final String pattern) {

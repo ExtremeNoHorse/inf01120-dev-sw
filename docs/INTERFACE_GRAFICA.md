@@ -75,13 +75,15 @@ As dependências apontam só para dentro: a tela conhece o presenter, o presente
  Adaptadores            ui.MainPresenter  ◄──  ui.MainView (interface)
         │
         ▼
- Casos de uso           usecase.MusicLibrary, Player, InputValidator
+ Casos de uso           usecase.MusicLibrary, Player
         │
         ▼
  Entidades / domínio    Music, PlayerConfig, Interpreter, DomainMapper, Command
 ```
 
-- **Reuso:** nenhuma regra foi reescrita. Tocar, pausar e exportar usam o `Player`, a validação usa o `InputValidator`, e a persistência usa o `MusicRepository`.
+O presenter rejeita texto nulo, vazio ou contendo apenas espaços antes de tocar ou exportar.
+
+- **Reuso:** nenhuma regra foi reescrita. Tocar, pausar e exportar usam o `Player`, e a persistência usa o `MusicRepository`.
 - A camada `ui.swing` não tem lógica. Por isso ela é a única excluída do gate de cobertura do JaCoCo (`pom.xml`), e o comportamento é testado em `MainPresenterTest` com uma view falsa. `VoicesPanelTest` também verifica renderização, catálogo, rolagem e habilitação dos controles na thread de eventos Swing, sem abrir janela (Surefire com `java.awt.headless=true`).
 
 ## Padrões de projeto usados

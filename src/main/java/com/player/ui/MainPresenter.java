@@ -3,11 +3,11 @@ package com.player.ui;
 import com.player.Player;
 import com.player.config.PlayerConfig;
 import com.player.config.VoiceConfig;
+import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import com.player.interpreter.Timeline;
 import com.player.repository.Music;
 import com.player.usecase.MusicLibrary;
-import com.player.validation.InputValidator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,6 @@ public final class MainPresenter {
 
   private final MusicLibrary library;
   private final Player player;
-  private final InputValidator validator;
   private final PlayerConfig defaultSettings;
   private final Map<String, PlayerConfig> musicSettings = new HashMap<>();
   private MainView view;
@@ -45,13 +44,10 @@ public final class MainPresenter {
    *
    * @param library the music library use cases
    * @param player the playback coordinator
-   * @param validator the input validator applied before playing or exporting
    */
-  public MainPresenter(
-      final MusicLibrary library, final Player player, final InputValidator validator) {
+  public MainPresenter(final MusicLibrary library, final Player player) {
     this.library = Objects.requireNonNull(library, "Library cannot be null");
     this.player = Objects.requireNonNull(player, "Player cannot be null");
-    this.validator = Objects.requireNonNull(validator, "Validator cannot be null");
     this.defaultSettings = player.getPlayerConfig();
   }
 
@@ -158,7 +154,7 @@ public final class MainPresenter {
             path ->
                 run(
                     () -> {
-                      validator.validate(source.getContent());
+                      requireText(source.getContent());
                       view.showInfo(
                           "Música exportada em " + player.export(source, path, settingsFor(music)));
                     }));
@@ -281,7 +277,7 @@ public final class MainPresenter {
       return;
     }
     final String text = view.editorText();
-    validator.validate(text);
+    requireText(text);
     visibleVoiceIndices = voiceIndices();
     timeline = player.play(withEditorText(current));
     sessionStarted = player.isActive();
@@ -452,6 +448,12 @@ public final class MainPresenter {
 
   private Music withEditorText(final Music music) {
     return new Music(music.getId(), music.getName(), view.editorText());
+  }
+
+  private static void requireText(final String text) {
+    if (text == null || text.trim().isEmpty()) {
+      throw new TtmException(ErrorCode.INVALID_INPUT, "Informe um texto para tocar ou exportar.");
+    }
   }
 
   private void run(final Runnable action) {

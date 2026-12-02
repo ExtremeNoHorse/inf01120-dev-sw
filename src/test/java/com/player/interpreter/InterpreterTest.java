@@ -35,15 +35,18 @@ class InterpreterTest {
   @Test
   void givenNullInput_whenInterpret_thenThrowsTtmException() {
     // Given & When & Then
-    final TtmException ex = assertThrows(TtmException.class, () -> interpreter.interpret(null));
+    final TtmException ex =
+        assertThrows(
+            TtmException.class,
+            () -> interpreter.compile(null, interpreter.getPlayerConfig()).pattern());
     assertEquals(ErrorCode.INVALID_INPUT, ex.getCode());
   }
 
   @Test
   void givenEmptyInput_whenInterpret_thenReturnsEmptyString() {
     // Given & When & Then
-    assertEquals("", interpreter.interpret(""));
-    assertEquals("", interpreter.interpret("   "));
+    assertEquals("", interpreter.compile("", interpreter.getPlayerConfig()).pattern());
+    assertEquals("", interpreter.compile("   ", interpreter.getPlayerConfig()).pattern());
   }
 
   @Test
@@ -52,7 +55,7 @@ class InterpreterTest {
     final String input = "C:3D:3E:3";
 
     // When
-    final String result = interpreter.interpret(input);
+    final String result = interpreter.compile(input, interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertTrue(result.startsWith("T120 V0 I6 "));
@@ -67,7 +70,7 @@ class InterpreterTest {
     final String input = "C:3 D:3";
 
     // When
-    final String result = interpreter.interpret(input);
+    final String result = interpreter.compile(input, interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertTrue(result.contains("C6qa100"));
@@ -77,7 +80,9 @@ class InterpreterTest {
   @Test
   void givenNoteWithoutDuration_whenInterpret_thenUsesJfugueDefaultDuration() {
     // Given & When & Then
-    assertEquals("T120 V0 I6 :CE(7,100) C6a100", interpreter.interpret(SINGLE_NOTE));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100) C6a100",
+        interpreter.compile(SINGLE_NOTE, interpreter.getPlayerConfig()).pattern());
   }
 
   @Test
@@ -86,7 +91,7 @@ class InterpreterTest {
     final String text = "C:3\nE:3\nG:3\nC:1";
 
     // When
-    final String result = interpreter.interpret(text);
+    final String result = interpreter.compile(text, interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertTrue(result.contains("V0 I6 :CE(7,100) C6qa100"));
@@ -98,7 +103,7 @@ class InterpreterTest {
   @Test
   void givenInstrumentCommand_whenInterpret_thenAffectsOnlyItsVoice() {
     // When
-    final String result = interpreter.interpret("OC\nC");
+    final String result = interpreter.compile("OC\nC", interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertEquals("T120 V0 I6 :CE(7,100) I109 C6a100 V1 I19 :CE(7,100) C5a80", result);
@@ -110,7 +115,7 @@ class InterpreterTest {
     final String text = String.join(System.lineSeparator(), "C:3", "   ", "D:3");
 
     // When
-    final String result = interpreter.interpret(text);
+    final String result = interpreter.compile(text, interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertTrue(result.contains("V0 I6 :CE(7,100) C6qa100"));
@@ -129,26 +134,33 @@ class InterpreterTest {
   })
   void givenTextCommand_whenInterpret_thenGeneratesExpectedToken(
       final String text, final String expectedToken) {
-    assertTrue(interpreter.interpret(text).contains(expectedToken));
+    assertTrue(
+        interpreter.compile(text, interpreter.getPlayerConfig()).pattern().contains(expectedToken));
   }
 
   @Test
   void givenControlBetweenNoteAndFallback_whenInterpret_thenFallbackEmitsRest() {
     // Given & When & Then
-    assertEquals("T120 V0 I6 :CE(7,100) A6a100 I23 Rq", interpreter.interpret("A!H"));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100) A6a100 I23 Rq",
+        interpreter.compile("A!H", interpreter.getPlayerConfig()).pattern());
   }
 
   @Test
   void givenConsecutiveFallbacks_whenInterpret_thenOnlyFirstRepeatsPreviousNote() {
     // Given & When & Then
-    assertEquals("T120 V0 I6 :CE(7,100) A6a100 A6a100 Rq", interpreter.interpret("AHH"));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100) A6a100 A6a100 Rq",
+        interpreter.compile("AHH", interpreter.getPlayerConfig()).pattern());
   }
 
   @Test
   void givenDelayAboveMaximum_whenInterpret_thenThrowsInvalidInput() {
     // When
     final TtmException error =
-        assertThrows(TtmException.class, () -> interpreter.interpret("[10001] A:3"));
+        assertThrows(
+            TtmException.class,
+            () -> interpreter.compile("[10001] A:3", interpreter.getPlayerConfig()).pattern());
 
     // Then
     assertEquals(ErrorCode.INVALID_INPUT, error.getCode());
@@ -160,7 +172,7 @@ class InterpreterTest {
     final String text = ">!?C";
 
     // When
-    final String result = interpreter.interpret(text);
+    final String result = interpreter.compile(text, interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertTrue(result.contains("T130"));
@@ -171,7 +183,8 @@ class InterpreterTest {
   @Test
   void givenTempoChangeInOneVoice_whenInterpret_thenKeepsItGlobalForAllVoices() {
     // When
-    final String result = interpreter.interpret("C:3>C:3\nC:3C:3");
+    final String result =
+        interpreter.compile("C:3>C:3\nC:3C:3", interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertEquals(
@@ -182,7 +195,7 @@ class InterpreterTest {
   @Test
   void givenVoiceOctaveCommand_whenInterpret_thenChangesOnlyThatVoice() {
     // When
-    final String result = interpreter.interpret("?C:3\nC:3");
+    final String result = interpreter.compile("?C:3\nC:3", interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I19 :CE(7,100) C5qa80", result);
@@ -198,7 +211,7 @@ class InterpreterTest {
 
     // When
     interpreter.configure(settings);
-    final String result = interpreter.interpret("C:3\nC:3");
+    final String result = interpreter.compile("C:3\nC:3", interpreter.getPlayerConfig()).pattern();
 
     // Then: octaves go 6 -> 7 and 5 -> 6; velocities stay, channel volume becomes 50
     assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,50) C7qa100 V1 I19 :CE(7,50) C6qa80", result);
@@ -213,7 +226,9 @@ class InterpreterTest {
     settings.setGlobalVolume(0);
     settings.setOctaveShift(1);
 
-    assertEquals("T120 V0 I6 :CE(7,100) A6a100", configured.interpret("A"));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100) A6a100",
+        configured.compile("A", configured.getPlayerConfig()).pattern());
   }
 
   @Test
@@ -225,7 +240,9 @@ class InterpreterTest {
     settings.setGlobalVolume(PlayerConfig.DEFAULT_VOLUME);
     settings.setOctaveShift(PlayerConfig.DEFAULT_OCTAVE_SHIFT);
 
-    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,0) A7a100", interpreter.interpret("A"));
+    assertEquals(
+        "T" + CUSTOM_BPM + " V0 I6 :CE(7,0) A7a100",
+        interpreter.compile("A", interpreter.getPlayerConfig()).pattern());
   }
 
   @Test
@@ -238,7 +255,9 @@ class InterpreterTest {
     interpreter.configure(settings);
 
     // Then
-    assertEquals("T120 V0 I6 :CE(7,0) C6qa100", interpreter.interpret("C:3"));
+    assertEquals(
+        "T120 V0 I6 :CE(7,0) C6qa100",
+        interpreter.compile("C:3", interpreter.getPlayerConfig()).pattern());
   }
 
   @ParameterizedTest
@@ -255,7 +274,8 @@ class InterpreterTest {
     interpreter.configure(settings);
 
     // When
-    final String result = interpreter.interpret("C\nC\nC\nC");
+    final String result =
+        interpreter.compile("C\nC\nC\nC", interpreter.getPlayerConfig()).pattern();
 
     // Then
     assertEquals(
@@ -281,10 +301,12 @@ class InterpreterTest {
     final String expected =
         "T90 V0 I0 :CE(7,50) C5a20 I23 C6a40 T100 C6a40 " + "V1 I19 :CE(7,50) C6a80";
     assertEquals(expected, first.pattern());
-    assertEquals(expected, interpreter.interpret(text));
+    assertEquals(expected, interpreter.compile(text, interpreter.getPlayerConfig()).pattern());
     assertEquals(initial, interpreter.getPlayerConfig());
     assertEquals(initial, settings);
-    assertEquals("T90 V0 I0 :CE(7,50) C5a20", interpreter.interpret(SINGLE_NOTE));
+    assertEquals(
+        "T90 V0 I0 :CE(7,50) C5a20",
+        interpreter.compile(SINGLE_NOTE, interpreter.getPlayerConfig()).pattern());
     assertEquals(LOW_VOLUME, first.timeline().voicesAt(0).getFirst().volume());
     assertEquals(DOUBLED_VOLUME, first.timeline().voicesAt(1).getFirst().volume());
   }
@@ -312,7 +334,9 @@ class InterpreterTest {
         new Interpreter(new DomainMapper(table), PlayerConfig.defaults());
 
     // When & Then
-    assertEquals("T120 V0 I6 :CE(7,100)", customInterpreter.interpret(SINGLE_NOTE));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100)",
+        customInterpreter.compile(SINGLE_NOTE, customInterpreter.getPlayerConfig()).pattern());
   }
 
   @Test
@@ -324,12 +348,14 @@ class InterpreterTest {
         new Interpreter(new DomainMapper(table), PlayerConfig.defaults());
 
     // When & Then
-    assertEquals("T120 V0 I6 :CE(7,100)", customInterpreter.interpret("?"));
+    assertEquals(
+        "T120 V0 I6 :CE(7,100)",
+        customInterpreter.compile("?", customInterpreter.getPlayerConfig()).pattern());
   }
 
   @Test
   void givenLowercaseOutsideNoteRange_whenInterpret_thenProducesRest() {
     // Given & When & Then
-    assertTrue(interpreter.interpret("h").contains("Rq"));
+    assertTrue(interpreter.compile("h", interpreter.getPlayerConfig()).pattern().contains("Rq"));
   }
 }

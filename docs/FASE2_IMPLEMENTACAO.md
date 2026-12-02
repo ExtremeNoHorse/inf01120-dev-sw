@@ -113,12 +113,10 @@ src/main/java/com/player/
 │   └── swing/                             # Telas Swing dos croquis (sem regra de negócio)
 ├── usecase/
 │   └── MusicLibrary.java                  # Facade: criar, importar, salvar, renomear, deletar
-├── repository/
-│   ├── FileMusicRepository.java           # Persistência em arquivos no filesystem
-│   ├── Music.java                         # Entidade de música
-│   └── MusicRepository.java               # Interface do repositório
-└── validation/
-    └── InputValidator.java                # Validador de entradas com regras por predicados
+└── repository/
+    ├── FileMusicRepository.java           # Persistência em arquivos no filesystem
+    ├── Music.java                         # Entidade de música
+    └── MusicRepository.java               # Interface do repositório
 ```
 
 ---

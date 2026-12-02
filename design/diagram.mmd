@@ -18,7 +18,6 @@ classDiagram
     MusicRepository <|.. FileMusicRepository
     MusicRepository ..> Music
     FileMusicRepository ..> TtmException
-    InputValidator ..> TtmException
 
     Player --> Interpreter
     Player --> AudioEngine
@@ -81,14 +80,6 @@ classDiagram
 
     TtmException --> ErrorCode
 
-    class InputValidator {
-        -List~Predicate~String~~ rules
-        +InputValidator()
-        +InputValidator(List~Predicate~String~~ rules)
-        +void addRule(Predicate~String~ rule)
-        +void validate(String input)
-    }
-
     class MusicRepository {
         <<interface>>
         +Music newMusic()
@@ -140,7 +131,6 @@ classDiagram
         +void stop()
         +void configure(PlayerConfig config)
         +void seek(int tick)
-        +Timeline timeline(String content)
         +long getTickPosition()
         +long getTickLength()
         +boolean isActive()
@@ -155,8 +145,6 @@ classDiagram
         +Interpreter(DomainMapper mapper, PlayerConfig playerConfig)
         +void configure(PlayerConfig config)
         +PlayerConfig getPlayerConfig()
-        +String interpret(String text)
-        +Timeline timeline(String text)
         +InterpretationResult compile(String text, PlayerConfig config)
     }
 
