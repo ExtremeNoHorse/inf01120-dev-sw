@@ -48,10 +48,12 @@ Cada linha do arquivo de texto corresponde a uma voz independente, executada de 
 
 | Linha | Voz | Oitava Base | Volume Base | Instrumento Base |
 |-------|-----|-------------|-------------|-------------------|
-| Linha 1 | `V0` (Soprano) | 6 | 100 | Cravo (GM #6) |
+| Linha 1 | `V0` (Soprano) | 6 | 100 | Cravo (GM #7) |
 | Linha 2 | `V1` (Alto) | 5 | 80 | Órgão (GM #20) |
-| Linha 3 | `V2` (Tenor) | 4 | 60 | Piano (GM #0) |
-| Linha 4 | `V3` (Baixo) | 3 | 40 | Fagote (GM #70) |
+| Linha 3 | `V2` (Tenor) | 4 | 60 | Piano (GM #1) |
+| Linha 4 | `V3` (Baixo) | 3 | 40 | Fagote (GM #71) |
+
+Os números GM seguem a referência (1–128). Os programas MIDI usados pelo motor e pelo catálogo `general-midi.properties` são numerados de 0 a 127.
 
 *A partir da 5ª linha, o ciclo de parâmetros reinicia (`V4` usa oitava 6, volume 100, etc.).*
 

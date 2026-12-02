@@ -82,3 +82,9 @@ O sistema é estruturado em camadas desacopladas seguindo os princípios de modu
 | **Switch Statements / If-Else Longos** | Polimorfismo através da interface `Command` e tabela de mapeamento do `DomainMapper`. |
 | **Cirurgia com Espingarda (Shotgun Surgery)** | Adicionar um novo instrumento ou nota altera apenas o catálogo ou mapa de comandos. |
 | **Classes Alternativas com Interfaces Diferentes** | `JFuguePlayer` padronizado sob o contrato unificado de `AudioEngine`. |
+
+## Configurações por música e timeline de execução
+
+O `MainPresenter` mantém um `PlayerConfig` por identificador de música durante a sessão. Além de BPM, volume geral e transposição, essa configuração guarda cópias dos `VoiceConfig` iniciais por índice de linha; posições não configuradas usam o ciclo de padrões de `Voice`. A persistência do texto continua independente dessas configurações em memória.
+
+`Interpreter.compile(text, config)` cria um estado independente em `Interpretation` a cada chamada e retorna um `Result` com padrão JFugue e `Timeline`. A timeline contém tracks identificados por linha, eventos sonoros, atraso de entrada, snapshots imutáveis de instrumento/volume/oitava e mudanças globais de BPM. A UI consulta esses dados por posição para acompanhar reprodução, pausa e busca, sem executar comandos novamente. `Player.play` retorna a timeline compilada junto ao padrão enviado ao motor de áudio; a exportação usa o mesmo compilador e pode receber a configuração de outra música sem alterar a sessão ativa. O contrato e a implementação do motor de áudio permanecem os existentes.

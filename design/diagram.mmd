@@ -7,49 +7,11 @@ config:
     tertiaryTextColor: "#000000"
     textColor: "#000000"
 ---
-%% TTM - Diagrama de Classes
+%% TTM - Diagrama de Classes do Backend
 %% Classes do projeto e dependencias JFugue usadas pelo adaptador de audio.
 
 classDiagram
-    App ..> InputValidator : cria
-    App ..> FileMusicRepository : cria
-    App ..> JFuguePlayer : cria
-    App ..> DomainMapper : cria
-    App ..> PlayerConfig : cria
-    App ..> Interpreter : cria
-    App ..> Player : cria
-    App ..> MusicLibrary : cria
-    App ..> MainPresenter : cria
-    App ..> MainWindow : abre
 
-    MainView <|.. MainWindow
-    MainWindow ..> MainPresenter : eventos
-    MainWindow *-- MusicListPanel
-    MainWindow *-- EditorPanel
-    MainWindow *-- PlaybackBar
-    MainWindow ..> StartPanel : cria
-    MainWindow ..> FileDialogs
-    MainWindow ..> Theme
-    MusicListPanel ..> MainPresenter : eventos
-    EditorPanel ..> MainPresenter : eventos
-    PlaybackBar ..> MainPresenter : eventos
-    StartPanel ..> MainPresenter : eventos
-    MusicListPanel ..> Music
-    MusicListPanel ..> Theme
-    EditorPanel ..> Theme
-    PlaybackBar ..> Theme
-    PlaybackBar ..> PlayerConfig
-    StartPanel ..> Theme
-
-    MainPresenter --> MainView
-    MainPresenter --> MusicLibrary
-    MainPresenter --> Player
-    MainPresenter --> InputValidator
-    MainPresenter --> Music : current
-    MainPresenter --> Timeline
-    MainPresenter --> PlaybackState
-    MainPresenter ..> PlayerConfig
-    MainPresenter ..> TtmException
     MusicLibrary --> MusicRepository
     MusicLibrary ..> Music
     MusicLibrary ..> TtmException
@@ -63,10 +25,15 @@ classDiagram
     Player ..> Music
     Player ..> PlayerConfig
     Player ..> Timeline
+    Player ..> MidiFileManager : exporta MIDI
     Player ..> TtmException
     AudioEngine <|.. JFuguePlayer
     JFuguePlayer --> ManagedPlayer
     JFuguePlayer ..> JFugueLibraryPlayer
+    JFuguePlayer ..> SequencerManager
+    JFuguePlayer ..> StaccatoParser : cria por interpretacao
+    JFuguePlayer ..> MidiParserListener : cria por interpretacao
+    StaccatoParser ..> MidiParserListener : eventos de parsing
     JFuguePlayer ..> TtmException
     JFugueLibraryPlayer --> ManagedPlayer
 
@@ -74,14 +41,23 @@ classDiagram
     Interpreter --> PlayerConfig
     Interpreter ..> VoiceConfig : cria
     Interpreter ..> Timeline : cria
-    Interpreter *-- TimelineEvent : events
-    Interpreter ..> NoteMatch
+    Interpreter ..> Interpretation : cria por chamada
+    Interpreter ..> InterpretationResult : retorna
+    Interpretation *-- TimelineTrack
+    Interpretation *-- TempoChange
+    InterpretationResult --> Timeline
+    Interpretation ..> NoteMatch
     Interpreter ..> Command
     Interpreter ..> SoundToken
     Interpreter ..> JFugueTokenFactory
     Interpreter ..> TtmException
     NoteMatch --> SoundToken
-    Timeline *-- TimelineEvent
+    Timeline *-- TimelineTrack
+    Timeline *-- TempoChange
+    TimelineTrack *-- TimelineEvent
+    TimelineTrack *-- VoiceChange
+    Timeline ..> VoiceState
+    PlayerConfig *-- VoiceConfig : configuracoes iniciais
     DomainMapper --> Command : table
     DomainMapper ..> Note : cria
     DomainMapper ..> ConfigUpdate : cria
@@ -105,11 +81,6 @@ classDiagram
 
     TtmException --> ErrorCode
 
-    class App {
-        -App()
-        ~void main()$
-    }
-
     class InputValidator {
         -List~Predicate~String~~ rules
         +InputValidator()
@@ -122,9 +93,7 @@ classDiagram
         <<interface>>
         +Music newMusic()
         +Music save(Music music)
-        +Music saveAndOverwriteSource(Music music)
         +Music getById(String id)
-        +Music getByPath(Path path)
         +List~Music~ findAll()
         +void deleteById(String id)
     }
@@ -134,9 +103,7 @@ classDiagram
         +FileMusicRepository(String directoryPath)
         +Music newMusic()
         +Music save(Music music)
-        +Music saveAndOverwriteSource(Music music)
         +Music getById(String id)
-        +Music getByPath(Path path)
         +List~Music~ findAll()
         +void deleteById(String id)
     }
@@ -167,7 +134,7 @@ classDiagram
         -Interpreter interpreter
         -AudioEngine audioEngine
         +Player(Interpreter interpreter, AudioEngine audioEngine)
-        +void play(Music music)
+        +Timeline play(Music music)
         +void pause()
         +void resume()
         +void stop()
@@ -178,29 +145,25 @@ classDiagram
         +long getTickLength()
         +boolean isActive()
         +Path export(Music music, Path targetPath)
+        +Path export(Music music, Path targetPath, PlayerConfig config)
         +PlayerConfig getPlayerConfig()
     }
 
     class Interpreter {
         -DomainMapper mapper
         -PlayerConfig playerConfig
-        -StringBuilder pattern
-        -List~List~TimelineEvent~~ events
-        -int lineStart
-        -int charOffset
-        -double beat
-        +Interpreter()
         +Interpreter(DomainMapper mapper, PlayerConfig playerConfig)
         +void configure(PlayerConfig config)
         +PlayerConfig getPlayerConfig()
         +String interpret(String text)
         +Timeline timeline(String text)
+        +InterpretationResult compile(String text, PlayerConfig config)
     }
 
     class DomainMapper {
         -Map~String,Command~ table
         +DomainMapper(Map~String,Command~ table)
-        +DomainMapper createDefault()$
+        +DomainMapper defaults()$
         +String matchNoteToken(String input)$
         +Command toDomain(String c)
         +boolean supports(String c)
@@ -262,7 +225,6 @@ classDiagram
         +int getId()
         +String getJfugueToken()
         +double getBeats()
-        +MusicalDuration fromJfugueToken(String jfugueToken)$
         +MusicalDuration fromId(int id)$
     }
 
@@ -276,9 +238,12 @@ classDiagram
         -int octaveShift
         -int globalVolume
         -int globalBpm
+        -Map~Integer,VoiceConfig~ voices
         +PlayerConfig(int octaveShift, int globalVolume, int globalBpm)
         +PlayerConfig(PlayerConfig source)
         +PlayerConfig defaults()$
+        +VoiceConfig getVoiceConfig(int voiceIndex)
+        +void setVoiceConfig(int voiceIndex, VoiceConfig config)
         +int getOctaveShift()
         +void setOctaveShift(int octaveShift)
         +int getGlobalVolume()
@@ -296,7 +261,10 @@ classDiagram
         -int instrument
         -int octave
         -int volume
-        -VoiceConfig(Voice voice, int octaveShift)
+        -VoiceConfig(Voice voice)
+        +VoiceConfig(VoiceConfig source)
+        +VoiceConfig defaults(int voiceIndex)$
+        +Voice getVoice()
         +VoiceConfig forVoice(int voiceIndex, PlayerConfig playerConfig)$
         +int getInstrument()
         +void setInstrument(int instrument)
@@ -328,32 +296,13 @@ classDiagram
         <<enumeration>>
         PIANO
         HARPSICHORD
-        MARIMBA
-        XYLOPHONE
         TUBULAR_BELLS
         CHURCH_ORGAN
         BANDONEON
-        GUITAR_ACOUSTIC
-        GUITAR_ELECTRIC
-        BASS_ACOUSTIC
-        VIOLIN
-        CELLO
-        TIMPANI
-        CHOIR_AAHS
-        TRUMPET
-        TROMBONE
-        FRENCH_HORN
-        ALTO_SAX
-        OBOE
         BASSOON
-        CLARINET
-        FLUTE
-        SYNTH_LEAD
         BAGPIPE
         AGOGO
-        SEASHORE
         -int program
-        -String displayName
         +int getProgram()
         +String getName()
         +Map~Integer,String~ getGeneralMidiInstruments()$
@@ -382,141 +331,18 @@ classDiagram
         +void delete(Music music)
     }
 
-    class MainView {
-        <<interface>>
-        +void showMusics(List~Music~ musics, Music selected)
-        +void showStartScreen()
-        +void showEditor(Music music)
-        +String editorText()
-        +void showSettings(int octaveShift, int bpm, int volume)
-        +void showPlayButton()
-        +void showPauseButton()
-        +void enableEditorEditing()
-        +void disableEditorEditing()
-        +void showProgress(int permille)
-        +void highlight(List~Integer~ offsets)
-        +void showError(String message)
-        +void showInfo(String message)
-        +Optional~String~ askText(String message, String initialValue)
-        +boolean confirm(String message)
-        +Optional~Path~ chooseTextFile()
-        +Optional~Path~ chooseExportFile(String suggestedName)
-    }
-
-    class MainPresenter {
-        -MusicLibrary library
-        -Player player
-        -InputValidator validator
-        -MainView view
-        -Music current
-        -Timeline timeline
-        -PlaybackState state
-        -boolean sessionStarted
-        -long pendingSeek
-        +MainPresenter(MusicLibrary library, Player player, InputValidator validator)
-        +void attach(MainView view)
-        +void onNewMusic()
-        +void onTypeText()
-        +void onUpload()
-        +void onSelect(Music music)
-        +void onPlayPause()
-        +void onStop()
-        +void onRestart()
-        +void onNext()
-        +void onSeek(int permille)
-        +void onOctaveShiftChange(int delta)
-        +void onBpmChange(int steps)
-        +void onVolumeChange(int volume)
-        +void onSave()
-        +void onRename(Music music)
-        +void onDelete(Music music)
-        +void onExport(Music music)
-        +void onTick()
-        +void onClose()
-    }
-
-    class MainWindow {
-        -JFrame frame
-        -CardLayout cards
-        -JPanel center
-        -MusicListPanel musicList
-        -EditorPanel editor
-        -PlaybackBar playbackBar
-        -MainWindow(MainPresenter presenter)
-        +void open(MainPresenter presenter)$
-    }
-
-    class PlaybackState["MainPresenter.PlaybackState"] {
-        <<enumeration>>
-        STOPPED
-        PLAYING
-        PAUSED
-    }
-
-    class StartPanel {
-        -JPanel panel
-        ~StartPanel(MainPresenter presenter)
-        ~JPanel component()
-    }
-
-    class EditorPanel {
-        -JPanel panel
-        -JTextArea textArea
-        -HighlightPainter painter
-        ~EditorPanel(MainPresenter presenter)
-        ~JPanel component()
-        ~void setText(String text)
-        ~String getText()
-        ~void enableEditing()
-        ~void disableEditing()
-        ~void highlight(List~Integer~ offsets)
-    }
-
-    class MusicListPanel {
-        -JPanel panel
-        -DefaultListModel~Music~ model
-        -JList~Music~ list
-        -boolean updating
-        ~MusicListPanel(MainPresenter presenter)
-        ~JPanel component()
-        ~void show(List~Music~ musics, Music selected)
-    }
-
-    class PlaybackBar {
-        -JPanel panel
-        -JSlider progress
-        -JSlider volume
-        -JLabel octaveShiftLabel
-        -JLabel bpmLabel
-        -JButton playButton
-        -boolean updating
-        ~PlaybackBar(MainPresenter presenter)
-        ~JPanel component()
-        ~void showSettings(int octaveShift, int bpm, int volumeValue)
-        ~void showPlayButton()
-        ~void showPauseButton()
-        ~void showProgress(int permille)
-    }
-
-    class FileDialogs {
-        -FileDialogs()
-        ~Optional~Path~ open(Component parent)$
-        ~Optional~Path~ save(Component parent, String name)$
-    }
-
-    class Theme {
-        -Theme()
-        ~Border createBorder(int vertical, int horizontal)$
-        ~JButton primaryButton(String text, Runnable action)$
-        ~JButton iconButton(String text, String tooltip, Runnable action)$
-    }
-
     class Timeline {
-        -List~List~Event~~ voices
+        -List~TimelineTrack~ voices
+        -List~TempoChange~ tempos
         -double length
+        -int initialBpm
         +Timeline(List~List~Event~~ voices)
+        +Timeline(List~TimelineTrack~ voices, int initialBpm, List~TempoChange~ tempos)
+        +List~TimelineTrack~ voices()
         +double length()
         +List~Integer~ offsetsAt(double fraction)
+        +List~VoiceState~ voicesAt(double fraction)
+        +int bpmAt(double fraction)
     }
 
     class TimelineEvent["Timeline.Event"] {
@@ -530,7 +356,52 @@ classDiagram
         +double end()
     }
 
-    class NoteMatch["Interpreter.NoteMatch"] {
+    class Interpretation {
+        -PlayerConfig settings
+        -StringBuilder pattern
+        -List~TimelineTrack~ tracks
+        -List~TempoChange~ tempos
+        -double beat
+    }
+
+    class InterpretationResult["Interpreter.Result"] {
+        <<record>>
+        +String pattern()
+        +Timeline timeline()
+    }
+
+    class TimelineTrack["Timeline.Track"] {
+        <<record>>
+        +int index()
+        +List~TimelineEvent~ events()
+        +List~VoiceChange~ changes()
+        +double entry()
+    }
+
+    class VoiceChange["Timeline.VoiceChange"] {
+        <<record>>
+        +double beat()
+        +int instrument()
+        +int volume()
+        +int octave()
+    }
+
+    class TempoChange["Timeline.TempoChange"] {
+        <<record>>
+        +double beat()
+        +int bpm()
+    }
+
+    class VoiceState["Timeline.VoiceState"] {
+        <<record>>
+        +int index()
+        +int instrument()
+        +int volume()
+        +int octave()
+        +Status status()
+    }
+
+    class NoteMatch["Interpretation.NoteMatch"] {
         <<record>>
         -int length
         -SoundToken noteToken
@@ -573,6 +444,29 @@ classDiagram
         +boolean isFinished()
         +long getTickPosition()
         +long getTickLength()
+    }
+
+    class SequencerManager["org.jfugue.player.SequencerManager"] {
+        <<external>>
+        +SequencerManager getInstance()$
+    }
+
+    class StaccatoParser["org.staccato.StaccatoParser"] {
+        <<external>>
+        +StaccatoParser()
+        +void addParserListener(ParserListener listener)
+        +void parse(String pattern)
+    }
+
+    class MidiParserListener["org.jfugue.midi.MidiParserListener"] {
+        <<external>>
+        +MidiParserListener()
+        +Sequence getSequence()
+    }
+
+    class MidiFileManager["org.jfugue.midi.MidiFileManager"] {
+        <<external>>
+        +void savePatternToMidi(Pattern pattern, OutputStream stream)$
     }
 
     class TtmException {

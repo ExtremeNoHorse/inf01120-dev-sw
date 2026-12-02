@@ -2,7 +2,6 @@ package com.player.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +19,6 @@ class PlayerConfigTest {
   private static final int TEST_BPM_130 = 130;
   private static final int TEST_HIGH_BPM = 999;
   private static final int TEST_NEG_BPM = -10;
-  private static final int MIN_GM_INSTRUMENTS = 25;
 
   @Test
   void givenValidParameters_whenConstructed_thenSetsGlobalSettings() {
@@ -103,18 +101,30 @@ class PlayerConfigTest {
   }
 
   @Test
-  void givenGeneralMidiCatalog_whenQueried_thenContainsAtLeast25Instruments() {
-    // Given & When
-    final var catalog = Instrument.getGeneralMidiInstruments();
+  void givenInitialVoiceSettings_whenCopied_thenVoicesAndMusicConfigsAreIndependent() {
+    final PlayerConfig first = PlayerConfig.defaults();
+    final VoiceConfig voice = first.getVoiceConfig(0);
+    voice.setVolume(TEST_VOL_10);
+    first.setVoiceConfig(0, voice);
+    final PlayerConfig second = new PlayerConfig(first);
+    assertEquals(first, second);
+    assertEquals(first.hashCode(), second.hashCode());
 
-    // Then
-    assertTrue(catalog.size() >= MIN_GM_INSTRUMENTS);
-    assertTrue(catalog.containsKey(Instrument.CHURCH_ORGAN.getProgram()));
-    assertTrue(catalog.containsKey(Instrument.TUBULAR_BELLS.getProgram()));
+    voice.setVolume(0);
+    first.getVoiceConfig(0).setInstrument(0);
+    assertEquals(TEST_VOL_10, first.getVoiceConfig(0).getVolume());
+    assertEquals(Instrument.HARPSICHORD.getProgram(), first.getVoiceConfig(0).getInstrument());
+    assertEquals(Voice.ALTO.getBaseVolume(), first.getVoiceConfig(1).getVolume());
+
+    final VoiceConfig changed = second.getVoiceConfig(0);
+    changed.setOctave(VoiceConfig.MIN_OCTAVE);
+    second.setVoiceConfig(0, changed);
+    assertNotEquals(first, second);
+    assertEquals(Voice.SOPRANO.getBaseOctave(), first.getVoiceConfig(0).getOctave());
   }
 
   @Test
-  void givenConfigs_whenCompared_thenUsesOnlyGlobalSettings() {
+  void givenConfigs_whenCompared_thenUsesPlaybackSettings() {
     // Given
     final PlayerConfig config = new PlayerConfig(TEST_OCTAVE_SHIFT_2, TEST_VOL_3, TEST_BPM_120);
 

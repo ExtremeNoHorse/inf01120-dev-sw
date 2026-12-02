@@ -1,8 +1,10 @@
 package com.player.config;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
-/** Global playback settings: octave shift, channel volume, and tempo. */
+/** Global playback settings and untransposed initial settings indexed by source line. */
 public final class PlayerConfig {
   public static final int DEFAULT_BPM = 120;
   public static final int MIN_BPM = 20;
@@ -21,6 +23,7 @@ public final class PlayerConfig {
   private int octaveShift;
   private int globalVolume;
   private int globalBpm;
+  private final Map<Integer, VoiceConfig> voices = new HashMap<>();
 
   /**
    * Constructs global settings with the octave shift, channel volume, and tempo.
@@ -36,7 +39,7 @@ public final class PlayerConfig {
   }
 
   /**
-   * Copies the global settings.
+   * Copies the global settings and each voice's initial settings.
    *
    * @param source the settings to copy
    */
@@ -44,6 +47,28 @@ public final class PlayerConfig {
     this.octaveShift = source.octaveShift;
     this.globalVolume = source.globalVolume;
     this.globalBpm = source.globalBpm;
+    source.voices.forEach((index, config) -> voices.put(index, new VoiceConfig(config)));
+  }
+
+  /**
+   * Returns independent initial settings for a source line, falling back to its voice profile.
+   *
+   * @param voiceIndex zero-based source line index, including empty lines
+   * @return a copy of the initial settings, before global transposition
+   */
+  public VoiceConfig getVoiceConfig(final int voiceIndex) {
+    final VoiceConfig config = voices.get(voiceIndex);
+    return config == null ? VoiceConfig.defaults(voiceIndex) : new VoiceConfig(config);
+  }
+
+  /**
+   * Stores a copy of a source line's initial settings.
+   *
+   * @param voiceIndex zero-based source line index
+   * @param config initial settings, before global transposition
+   */
+  public void setVoiceConfig(final int voiceIndex, final VoiceConfig config) {
+    voices.put(voiceIndex, new VoiceConfig(config));
   }
 
   /**
@@ -56,7 +81,7 @@ public final class PlayerConfig {
   }
 
   /**
-   * Returns the octave shift applied to each voice's default octave.
+   * Returns the octave shift applied to each voice's configured initial octave.
    *
    * @return the octave shift for all voices
    */
@@ -127,11 +152,12 @@ public final class PlayerConfig {
     }
     return this.octaveShift == other.octaveShift
         && this.globalVolume == other.globalVolume
-        && this.globalBpm == other.globalBpm;
+        && this.globalBpm == other.globalBpm
+        && this.voices.equals(other.voices);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(this.octaveShift, this.globalVolume, this.globalBpm);
+    return Objects.hash(this.octaveShift, this.globalVolume, this.globalBpm, this.voices);
   }
 }

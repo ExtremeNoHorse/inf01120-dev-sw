@@ -38,14 +38,17 @@ public final class Player {
    * Interprets and begins playback of the provided {@link Music}.
    *
    * @param music the music object to play
+   * @return the timeline compiled together with the played pattern
    * @throws TtmException if music is null
    */
-  public void play(final Music music) {
+  public Timeline play(final Music music) {
     if (music == null) {
       throw new TtmException(ErrorCode.INVALID_INPUT, "Music cannot be null for playback");
     }
-    final String pattern = interpreter.interpret(music.getContent());
-    audioEngine.play(pattern);
+    final Interpreter.Result result =
+        interpreter.compile(music.getContent(), interpreter.getPlayerConfig());
+    audioEngine.play(result.pattern());
+    return result.timeline();
   }
 
   /**
@@ -128,12 +131,25 @@ public final class Player {
    * @throws TtmException if writing the MIDI file fails
    */
   public Path export(final Music music, final Path targetPath) {
+    return export(music, targetPath, getPlayerConfig());
+  }
+
+  /**
+   * Exports with a music's session settings without changing the active playback configuration.
+   *
+   * @param music music to export
+   * @param targetPath destination MIDI file
+   * @param config global and initial per-voice settings
+   * @return the written file path
+   * @throws TtmException if input is invalid or writing fails
+   */
+  public Path export(final Music music, final Path targetPath, final PlayerConfig config) {
     if (music == null || targetPath == null) {
       throw new TtmException(
           ErrorCode.INVALID_INPUT, "Music and targetPath cannot be null for export");
     }
 
-    final String patternStr = interpreter.interpret(music.getContent());
+    final String patternStr = interpreter.compile(music.getContent(), config).pattern();
     try {
       final Path parent = targetPath.getParent();
       if (parent != null && !Files.exists(parent)) {

@@ -7,8 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.player.Player;
 import com.player.audio.AudioEngine;
+import com.player.config.Instrument;
 import com.player.config.PlayerConfig;
+import com.player.config.Voice;
+import com.player.config.VoiceConfig;
 import com.player.interpreter.Interpreter;
+import com.player.interpreter.Timeline;
 import com.player.interpreter.domain.DomainMapper;
 import com.player.repository.FileMusicRepository;
 import com.player.repository.Music;
@@ -20,6 +24,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.MidiSystem;
+import javax.sound.midi.ShortMessage;
+import javax.sound.midi.Track;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +36,13 @@ class MainPresenterTest {
   private static final long LENGTH = 1000;
   private static final int HALF = 500;
   private static final int HALF_VOLUME = 50;
+  private static final int LOW_VOLUME = 20;
+  private static final int DOUBLED_VOLUME = 40;
+  private static final int NEAR_END = 900;
+  private static final int VISIBLE_VOICE_COUNT = 4;
+  private static final int BASS_INDEX = 3;
+  private static final int LAST_LINE_INDEX = 5;
+  private static final int REPEATED_SOPRANO_INDEX = 4;
   private static final String START = "start";
   private static final String EDITOR = "editor";
   private static final String NOTE = "C:3";
@@ -301,8 +316,10 @@ class MainPresenterTest {
     engine.active = false;
     presenter.onTick();
     assertFalse(view.playing);
-    assertEquals(0, view.progress);
+    assertEquals(LENGTH, view.progress);
     assertTrue(view.highlight.isEmpty());
+    assertTrue(view.configurationEditable);
+    assertEquals(Timeline.Status.FINISHED, view.voices.getFirst().status());
   }
 
   @Test
@@ -371,26 +388,38 @@ class MainPresenterTest {
 
     // Then
     assertEquals(List.of(1, PlayerConfig.DEFAULT_BPM, PlayerConfig.DEFAULT_VOLUME), view.settings);
-    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I20 :CE(7,100) C6qa80", engine.played);
+    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I19 :CE(7,100) C6qa80", engine.played);
   }
 
   @Test
-  void givenPlaying_whenSettingsChange_thenRestartsAtSamePosition() {
-    // Given
+  void givenPlayingOrPaused_whenSettingsChange_thenKeepsInitialSettingsAndDisablesControls() {
     openNew(SONG);
     view.editorText = NOTE;
     presenter.onPlayPause();
-    engine.active = true;
-    engine.position = HALF;
+    final PlayerConfig initial = player.getPlayerConfig();
+    assertFalse(view.configurationEditable);
+    changeEverySetting();
+    assertEquals(initial, player.getPlayerConfig());
+    assertFalse(engine.stopped);
 
-    // When
+    presenter.onPlayPause();
+    assertFalse(view.configurationEditable);
+    assertEquals(Timeline.Status.PAUSED, view.voices.getFirst().status());
+    changeEverySetting();
+    assertEquals(initial, player.getPlayerConfig());
+    presenter.onStop();
+    assertTrue(view.configurationEditable);
+    presenter.onVoiceVolumeChange(0, HALF_VOLUME);
+    assertEquals(HALF_VOLUME, view.voices.getFirst().volume());
+  }
+
+  private void changeEverySetting() {
+    presenter.onVoiceInstrumentChange(0, 0);
+    presenter.onVoiceVolumeChange(0, 0);
+    presenter.onVoiceOctaveChange(0, 0);
     presenter.onBpmChange(1);
-
-    // Then
-    assertTrue(engine.stopped);
-    assertTrue(engine.played.startsWith("T130"));
-    presenter.onTick();
-    assertEquals(HALF, engine.seek);
+    presenter.onOctaveShiftChange(1);
+    presenter.onVolumeChange(0);
   }
 
   @Test
@@ -450,6 +479,201 @@ class MainPresenterTest {
     assertFalse(view.playing);
   }
 
+  @Test
+  void givenBlankAndTrailingLines_whenTextChanges_thenHidesThemAndKeepsSourceProfiles() {
+    openNew(SONG);
+    assertTrue(view.voices.isEmpty());
+    final String text = " \t\r\nC\r\n\r\nC\r\nC\r\nC\r\n";
+    view.editorText = text;
+    presenter.onTextChanged();
+    assertEquals(VISIBLE_VOICE_COUNT, view.voices.size());
+    assertEquals(
+        List.of(1, BASS_INDEX, REPEATED_SOPRANO_INDEX, LAST_LINE_INDEX),
+        view.voices.stream().map(Timeline.VoiceState::index).toList());
+    assertEquals(Voice.ALTO.getBaseOctave(), view.voices.getFirst().octave());
+    assertEquals(Voice.SOPRANO.getBaseVolume(), view.voices.get(2).volume());
+    assertTrue(view.voices.stream().allMatch(v -> v.status() == Timeline.Status.STOPPED));
+    presenter.onVoiceVolumeChange(REPEATED_SOPRANO_INDEX, HALF_VOLUME);
+    view.editorText = NOTE;
+    presenter.onTextChanged();
+    assertEquals(1, view.voices.size());
+    view.editorText = text;
+    presenter.onTextChanged();
+    assertEquals(HALF_VOLUME, view.voices.get(2).volume());
+    view.editorText = " \t\n\n";
+    presenter.onTextChanged();
+    assertTrue(view.voices.isEmpty());
+  }
+
+  @Test
+  void givenBlankLines_whenPlayingPausingSeekingAndStopping_thenKeepsOnlyNonBlankVoices() {
+    openNew(SONG);
+    view.editorText = "\nC:1\n \t\nC\n\n";
+    presenter.onVoiceVolumeChange(BASS_INDEX, HALF_VOLUME);
+    presenter.onPlayPause();
+    final List<Integer> indices = List.of(1, BASS_INDEX);
+    assertEquals(indices, view.voices.stream().map(Timeline.VoiceState::index).toList());
+    assertTrue(engine.played.contains("V3 I70 :CE(7,100) C3a50"));
+    assertEquals(HALF_VOLUME, view.voices.getLast().volume());
+    presenter.onSeek(HALF);
+    assertEquals(Timeline.Status.FINISHED, view.voices.getLast().status());
+    presenter.onPlayPause();
+    assertEquals(Timeline.Status.PAUSED, view.voices.getFirst().status());
+    presenter.onSeek(0);
+    assertEquals(Timeline.Status.PAUSED, view.voices.getLast().status());
+    presenter.onStop();
+    assertEquals(indices, view.voices.stream().map(Timeline.VoiceState::index).toList());
+    assertTrue(view.voices.stream().allMatch(v -> v.status() == Timeline.Status.STOPPED));
+  }
+
+  @Test
+  void givenTwoMusics_whenSwitching_thenPreservesIndependentInitialAndGlobalSettings() {
+    final Music first = openNew(SONG);
+    view.editorText = "C\nC";
+    presenter.onSave();
+    presenter.onVoiceVolumeChange(0, HALF_VOLUME);
+    presenter.onVoiceInstrumentChange(0, 0);
+    presenter.onVoiceOctaveChange(0, 2);
+    presenter.onBpmChange(1);
+    presenter.onVolumeChange(HALF_VOLUME);
+    presenter.onOctaveShiftChange(1);
+    final List<Timeline.VoiceState> firstVoices = view.voices;
+    final List<Integer> firstGlobals = view.settings;
+    final Music second = openNew(SECOND);
+    view.editorText = NOTE;
+    presenter.onSave();
+    presenter.onTextChanged();
+    assertEquals(Voice.SOPRANO.getBaseVolume(), view.voices.getFirst().volume());
+    assertEquals(PlayerConfig.DEFAULT_BPM, view.settings.get(1));
+    presenter.onVoiceVolumeChange(0, LOW_VOLUME);
+
+    presenter.onSelect(first);
+    assertEquals(firstVoices, view.voices);
+    assertEquals(firstGlobals, view.settings);
+    assertEquals(Voice.ALTO.getBaseVolume(), view.voices.getLast().volume());
+    presenter.onSelect(second);
+    assertEquals(LOW_VOLUME, view.voices.getFirst().volume());
+  }
+
+  @Test
+  void givenVoiceInputsOutsideLimits_whenStopped_thenClampsAndIgnoresInvalidLineIndices() {
+    presenter.onVoiceVolumeChange(0, 0);
+    openNew(SONG);
+    view.editorText = NOTE;
+    presenter.onVoiceInstrumentChange(0, Integer.MAX_VALUE);
+    presenter.onVoiceVolumeChange(0, -1);
+    presenter.onVoiceOctaveChange(0, Integer.MAX_VALUE);
+    assertEquals(PlayerConfig.MAX_VOLUME, view.voices.getFirst().instrument());
+    assertEquals(PlayerConfig.MIN_VOLUME, view.voices.getFirst().volume());
+    assertEquals(VoiceConfig.MAX_OCTAVE, view.voices.getFirst().octave());
+    final List<Timeline.VoiceState> values = view.voices;
+    presenter.onVoiceInstrumentChange(-1, 0);
+    presenter.onVoiceInstrumentChange(1, 0);
+    assertEquals(values, view.voices);
+  }
+
+  @Test
+  void givenDelayedAndShortVoices_whenPlayingPausingAndSeeking_thenShowsTimedValuesAndStatus() {
+    openNew(SONG);
+    view.editorText = "[2] C !?C>C\nC:1";
+    presenter.onVoiceVolumeChange(0, LOW_VOLUME);
+    presenter.onPlayPause();
+    assertEquals(Timeline.Status.WAITING, view.voices.getFirst().status());
+    assertEquals(Timeline.Status.PLAYING, view.voices.getLast().status());
+    assertEquals(LOW_VOLUME, view.voices.getFirst().volume());
+    engine.active = true;
+    engine.position = NEAR_END;
+    presenter.onTick();
+    assertEquals(Timeline.Status.PLAYING, view.voices.getFirst().status());
+    assertEquals(Timeline.Status.FINISHED, view.voices.getLast().status());
+    assertEquals(Instrument.BANDONEON.getProgram(), view.voices.getFirst().instrument());
+    assertEquals(DOUBLED_VOLUME, view.voices.getFirst().volume());
+    assertEquals(Voice.SOPRANO.getBaseOctave() + 1, view.voices.getFirst().octave());
+    assertEquals(PlayerConfig.DEFAULT_BPM + PlayerConfig.BPM_DELTA, view.settings.get(1));
+
+    presenter.onPlayPause();
+    assertEquals(Timeline.Status.PAUSED, view.voices.getFirst().status());
+    assertEquals(Timeline.Status.FINISHED, view.voices.getLast().status());
+    assertFalse(view.configurationEditable);
+    presenter.onSeek(0);
+    assertEquals(Timeline.Status.WAITING, view.voices.getFirst().status());
+    assertEquals(Timeline.Status.PAUSED, view.voices.getLast().status());
+    assertEquals(LOW_VOLUME, view.voices.getFirst().volume());
+    assertEquals(Voice.SOPRANO.getInstrument().getProgram(), view.voices.getFirst().instrument());
+    assertEquals(PlayerConfig.DEFAULT_BPM, view.settings.get(1));
+    presenter.onSeek(NEAR_END);
+    assertEquals(DOUBLED_VOLUME, view.voices.getFirst().volume());
+    presenter.onPlayPause();
+    assertEquals(Timeline.Status.PLAYING, view.voices.getFirst().status());
+    presenter.onStop();
+    assertEquals(LOW_VOLUME, view.voices.getFirst().volume());
+    assertTrue(view.configurationEditable);
+    assertEquals(Timeline.Status.STOPPED, view.voices.getFirst().status());
+  }
+
+  @Test
+  void givenMusicFinishesBeforeFirstTick_whenTick_thenShowsFinishedAndEnablesControls() {
+    openNew(SONG);
+    view.editorText = "C !?C>C";
+    presenter.onVoiceVolumeChange(0, LOW_VOLUME);
+    engine.active = true;
+    presenter.onPlayPause();
+    engine.active = false;
+    presenter.onTick();
+    assertEquals(LOW_VOLUME, view.voices.getFirst().volume());
+    assertEquals(Voice.SOPRANO.getBaseOctave(), view.voices.getFirst().octave());
+    assertEquals(PlayerConfig.DEFAULT_BPM, view.settings.get(1));
+    assertTrue(view.configurationEditable);
+    assertEquals(Timeline.Status.FINISHED, view.voices.getFirst().status());
+  }
+
+  @Test
+  void givenOnlyConfigurationCommands_whenTick_thenFinishesWithoutWaitingForAudio() {
+    openNew(SONG);
+    view.editorText = "!?";
+    presenter.onPlayPause();
+    presenter.onTick();
+    assertTrue(view.configurationEditable);
+    assertFalse(view.playing);
+  }
+
+  @Test
+  void givenAnotherMusicExportedDuringPause_thenUsesItsSettingsAndKeepsPlaybackState()
+      throws IOException, InvalidMidiDataException {
+    final Music first = openNew(SONG);
+    view.editorText = NOTE;
+    presenter.onSave();
+    presenter.onVoiceVolumeChange(0, LOW_VOLUME);
+    openNew(SECOND);
+    view.editorText = NOTE;
+    presenter.onVoiceVolumeChange(0, HALF_VOLUME);
+    presenter.onPlayPause();
+    presenter.onPlayPause();
+    final List<Timeline.VoiceState> paused = view.voices;
+    view.exportFile = tempDir.resolve("other.mid");
+    presenter.onExport(first);
+    assertEquals(List.of(LOW_VOLUME), midiVelocities(view.exportFile));
+    assertEquals(paused, view.voices);
+    assertFalse(view.configurationEditable);
+    assertEquals(HALF_VOLUME, player.getPlayerConfig().getVoiceConfig(0).getVolume());
+    assertTrue(view.errors.isEmpty());
+  }
+
+  private static List<Integer> midiVelocities(final Path path)
+      throws IOException, InvalidMidiDataException {
+    final List<Integer> velocities = new ArrayList<>();
+    for (final Track track : MidiSystem.getSequence(path.toFile()).getTracks()) {
+      for (int index = 0; index < track.size(); index++) {
+        if (track.get(index).getMessage() instanceof ShortMessage message
+            && message.getCommand() == ShortMessage.NOTE_ON
+            && message.getData2() > 0) {
+          velocities.add(message.getData2());
+        }
+      }
+    }
+    return velocities;
+  }
+
   private Music openNew(final String name) {
     view.answers.add(name);
     presenter.onTypeText();
@@ -488,6 +712,7 @@ class MainPresenterTest {
     @Override
     public void seek(final int index) {
       seek = index;
+      position = index;
     }
 
     @Override
@@ -517,6 +742,8 @@ class MainPresenterTest {
     private List<Integer> settings = List.of();
     private boolean playing;
     private boolean editorEditable = true;
+    private boolean configurationEditable;
+    private List<Timeline.VoiceState> voices = List.of();
     private int progress = -1;
     private List<Integer> highlight = List.of();
     private boolean confirmAnswer;
@@ -548,6 +775,16 @@ class MainPresenterTest {
     @Override
     public void showSettings(final int octaveShift, final int bpm, final int volume) {
       settings = List.of(octaveShift, bpm, volume);
+    }
+
+    @Override
+    public void showVoices(final List<Timeline.VoiceState> states) {
+      voices = states;
+    }
+
+    @Override
+    public void setConfigurationEditing(final boolean editable) {
+      configurationEditable = editable;
     }
 
     @Override

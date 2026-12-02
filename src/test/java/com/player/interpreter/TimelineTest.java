@@ -1,14 +1,20 @@
 package com.player.interpreter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.player.config.Instrument;
 import com.player.config.PlayerConfig;
+import com.player.config.Voice;
 import com.player.interpreter.domain.DomainMapper;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class TimelineTest {
+  private static final int VOICE_COUNT = 6;
+  private static final int REPEATED_SOPRANO_INDEX = 4;
   private static final double WHOLE_PLUS_QUARTER = 5.0;
   private static final double HALFWAY = 0.5;
   private static final double NEAR_END = 0.9;
@@ -68,5 +74,62 @@ class TimelineTest {
     assertTrue(interpreter.timeline("").offsetsAt(0.0).isEmpty());
     assertTrue(interpreter.timeline("C:3").offsetsAt(BEYOND_END).isEmpty());
     assertEquals(0.0, interpreter.timeline("??").length());
+  }
+
+  @Test
+  void givenEmptyLinesAndTrailingNewline_whenCompiled_thenRetainsSourceIndicesAndProfiles() {
+    final Timeline timeline = interpreter.timeline("C\r\n\r\nC\r\nC\r\nC\r\n");
+    final List<Timeline.VoiceState> states = timeline.voicesAt(0);
+    assertEquals(VOICE_COUNT, states.size());
+    assertEquals(
+        IntStream.range(0, VOICE_COUNT).boxed().toList(),
+        states.stream().map(Timeline.VoiceState::index).toList());
+    assertEquals(Timeline.Status.FINISHED, states.get(1).status());
+    assertEquals(Voice.TENOR.getBaseOctave(), states.get(2).octave());
+    assertEquals(Voice.SOPRANO.getBaseOctave(), states.get(REPEATED_SOPRANO_INDEX).octave());
+    assertEquals(Voice.ALTO.getBaseOctave(), states.getLast().octave());
+    assertEquals(VOICE_COUNT, interpreter.timeline("\n\n\n\n\n").voices().size());
+  }
+
+  @Test
+  void givenCommandsAfterDelay_whenSeekingBothWays_thenReconstructsStatesAndGlobalTempo() {
+    final Timeline timeline = interpreter.timeline("[2] C !?C>C\nC:1");
+    final Timeline.VoiceState waiting = timeline.voicesAt(0).getFirst();
+    assertEquals(Timeline.Status.WAITING, waiting.status());
+    assertEquals(Voice.SOPRANO.getBaseVolume(), waiting.volume());
+    assertEquals(PlayerConfig.DEFAULT_BPM, timeline.bpmAt(0));
+
+    final Timeline.VoiceState changed = timeline.voicesAt(NEAR_END).getFirst();
+    assertEquals(Timeline.Status.PLAYING, changed.status());
+    assertEquals(Instrument.BANDONEON.getProgram(), changed.instrument());
+    assertEquals(PlayerConfig.MAX_VOLUME, changed.volume());
+    assertEquals(Voice.SOPRANO.getBaseOctave() + 1, changed.octave());
+    assertEquals(PlayerConfig.DEFAULT_BPM + PlayerConfig.BPM_DELTA, timeline.bpmAt(NEAR_END));
+    assertEquals(Timeline.Status.FINISHED, timeline.voicesAt(NEAR_END).getLast().status());
+    assertEquals(waiting, timeline.voicesAt(-1).getFirst());
+    assertEquals(PlayerConfig.DEFAULT_BPM, timeline.bpmAt(0));
+    assertTrue(timeline.voicesAt(1).stream().allMatch(v -> v.status() == Timeline.Status.FINISHED));
+  }
+
+  @Test
+  void givenTempoChangesInDifferentVoices_whenSeeking_thenUsesBeatOrderAndMidiTieOrder() {
+    final Timeline timeline = interpreter.timeline("C:1>C\nC<C:1");
+    assertEquals(PlayerConfig.DEFAULT_BPM, timeline.bpmAt(0));
+    assertEquals(PlayerConfig.DEFAULT_BPM, timeline.bpmAt(HALFWAY));
+    assertEquals(PlayerConfig.DEFAULT_BPM + PlayerConfig.BPM_DELTA, timeline.bpmAt(NEAR_END));
+    final Timeline tied = interpreter.timeline("C>C\nC>C");
+    assertEquals(PlayerConfig.DEFAULT_BPM + 2 * PlayerConfig.BPM_DELTA, tied.bpmAt(HALFWAY));
+  }
+
+  @Test
+  void givenTimelineSnapshots_whenAnotherInterpretationRuns_thenKeepsItsEventsAndSettings() {
+    final Timeline first = interpreter.timeline("C !?C");
+    final List<Timeline.VoiceState> states = first.voicesAt(HALFWAY);
+    interpreter.interpret("C\nC");
+    assertEquals(states, first.voicesAt(HALFWAY));
+    assertEquals(2, first.length());
+    assertThrows(UnsupportedOperationException.class, () -> first.voices().clear());
+    assertThrows(
+        UnsupportedOperationException.class, () -> first.voices().getFirst().changes().clear());
   }
 }

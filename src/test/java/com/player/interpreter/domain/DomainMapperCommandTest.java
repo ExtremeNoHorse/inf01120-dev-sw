@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class DomainMapperCommandTest {
   private static final int DIGIT_FOUR_NEW_INSTRUMENT = 14;
-  private static final int BAGPIPE_PROGRAM = 110;
+  private static final int BAGPIPE_PROGRAM = 109;
 
   @Test
   void givenDefaultMapper_whenMappingTempoControls_thenUpdatesBpm() {
@@ -87,7 +87,7 @@ class DomainMapperCommandTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"O", "o", "I", "i", "U", "u"})
-  void givenDefaultMapper_whenMappingBagpipeVowel_thenSelectsInstrument110(final String vowel) {
+  void givenDefaultMapper_whenMappingBagpipeVowel_thenSelectsInstrument109(final String vowel) {
     // Given
     final DomainMapper mapper = DomainMapper.defaults();
     final PlayerConfig settings = PlayerConfig.defaults();

@@ -1,6 +1,7 @@
 package com.player.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.junit.jupiter.api.Test;
 
@@ -97,6 +98,30 @@ class VoiceConfigTest {
 
     // Then
     assertEquals(DOUBLED_VOICE_VOLUME, voice.getVolume());
+  }
+
+  @Test
+  void givenInitialSettings_whenOutsideLimits_thenClampsInstrumentOctaveAndVolume() {
+    final VoiceConfig voice = VoiceConfig.defaults(0);
+    voice.setInstrument(Integer.MAX_VALUE);
+    voice.setOctave(Integer.MAX_VALUE);
+    voice.setVolume(Integer.MAX_VALUE);
+    assertEquals(PlayerConfig.MAX_VOLUME, voice.getInstrument());
+    assertEquals(VoiceConfig.MAX_OCTAVE, voice.getOctave());
+    assertEquals(PlayerConfig.MAX_VOLUME, voice.getVolume());
+    final VoiceConfig copy = new VoiceConfig(voice);
+    assertEquals(voice, copy);
+    assertEquals(voice.hashCode(), copy.hashCode());
+
+    voice.setInstrument(-1);
+    voice.setOctave(-1);
+    voice.setVolume(-1);
+    assertEquals(0, voice.getInstrument());
+    assertEquals(VoiceConfig.MIN_OCTAVE, voice.getOctave());
+    assertEquals(PlayerConfig.MIN_VOLUME, voice.getVolume());
+    assertNotEquals(voice, copy);
+    assertNotEquals(voice, new Object());
+    assertNotEquals(voice, VoiceConfig.defaults(1));
   }
 
   private static void assertVoiceDefaults(final VoiceConfig actual, final Voice expected) {

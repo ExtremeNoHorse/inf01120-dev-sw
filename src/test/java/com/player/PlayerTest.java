@@ -7,23 +7,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.player.audio.AudioEngine;
 import com.player.config.PlayerConfig;
+import com.player.config.VoiceConfig;
 import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
 import com.player.interpreter.Interpreter;
+import com.player.interpreter.Timeline;
 import com.player.interpreter.domain.DomainMapper;
 import com.player.repository.Music;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiSystem;
+import javax.sound.midi.Sequence;
+import javax.sound.midi.Track;
+import org.jfugue.midi.MidiParserListener;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.staccato.StaccatoParser;
 
 class PlayerTest {
   private static final int NEW_OCTAVE_SHIFT = -2;
   private static final int NEW_VOLUME = 50;
+  private static final int VOICE_VOLUME = 20;
   private static final int NEW_BPM = 140;
 
   private TestAudioEngine mockAudioEngine;
@@ -204,5 +214,52 @@ class PlayerTest {
     // When & Then
     assertThrows(TtmException.class, () -> player.export(null, targetPath));
     assertThrows(TtmException.class, () -> player.export(music, null));
+  }
+
+  @Test
+  void givenInitialVoiceSettings_whenPlayingAndExporting_thenProducesTheSameMidiEvents(
+      @TempDir final Path dir) throws IOException, InvalidMidiDataException {
+    final PlayerConfig settings = new PlayerConfig(1, NEW_VOLUME, NEW_BPM);
+    final VoiceConfig voice = settings.getVoiceConfig(0);
+    voice.setInstrument(0);
+    voice.setOctave(2);
+    voice.setVolume(VOICE_VOLUME);
+    settings.setVoiceConfig(0, voice);
+    player.configure(settings);
+    final Music music = new Music("configured", "Configured", "C !?C>C\n[1] C:1");
+    final Timeline timeline = player.play(music);
+    assertTrue(mockAudioEngine.getPlayedPattern().contains("V0 I0 :CE(7,50) C3a20"));
+    assertEquals(VOICE_VOLUME, timeline.voicesAt(0).getFirst().volume());
+    assertEquals(Timeline.Status.WAITING, timeline.voicesAt(0).getLast().status());
+    final List<String> played = midiEvents(sequence(mockAudioEngine.getPlayedPattern()));
+    for (int iteration = 0; iteration < 2; iteration++) {
+      final Path exported = player.export(music, dir.resolve(iteration + ".mid"));
+      assertEquals(played, midiEvents(MidiSystem.getSequence(exported.toFile())));
+      player.play(music);
+      assertEquals(played, midiEvents(sequence(mockAudioEngine.getPlayedPattern())));
+    }
+    assertEquals(settings, player.getPlayerConfig());
+    assertEquals(timeline.voicesAt(1), player.timeline(music.getContent()).voicesAt(1));
+  }
+
+  private static Sequence sequence(final String pattern) {
+    final StaccatoParser parser = new StaccatoParser();
+    final MidiParserListener listener = new MidiParserListener();
+    parser.addParserListener(listener);
+    parser.parse(pattern);
+    return listener.getSequence();
+  }
+
+  private static List<String> midiEvents(final Sequence sequence) {
+    final List<String> events = new ArrayList<>();
+    for (final Track track : sequence.getTracks()) {
+      for (int index = 0; index < track.size(); index++) {
+        events.add(
+            track.get(index).getTick()
+                + ":"
+                + HexFormat.of().formatHex(track.get(index).getMessage().getMessage()));
+      }
+    }
+    return events.stream().sorted().toList();
   }
 }

@@ -1,6 +1,7 @@
 package com.player.ui.swing;
 
 import com.formdev.flatlaf.FlatLightLaf;
+import com.player.interpreter.Timeline;
 import com.player.repository.Music;
 import com.player.ui.MainPresenter;
 import com.player.ui.MainView;
@@ -103,6 +104,17 @@ public final class MainWindow implements MainView {
   @Override
   public void showSettings(final int octaveShift, final int bpm, final int volume) {
     playbackBar.showSettings(octaveShift, bpm, volume);
+  }
+
+  @Override
+  public void showVoices(final List<Timeline.VoiceState> states) {
+    editor.showVoices(states);
+  }
+
+  @Override
+  public void setConfigurationEditing(final boolean editable) {
+    editor.setConfigurationEditing(editable);
+    playbackBar.setConfigurationEditing(editable);
   }
 
   @Override

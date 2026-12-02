@@ -2,7 +2,7 @@ package com.player.config;
 
 import java.util.Objects;
 
-/** Mutable playback state for one voice while interpreting a music line. */
+/** Initial settings or independent mutable playback state for one voice. */
 public final class VoiceConfig {
   public static final int MIN_OCTAVE = 0;
   public static final int MAX_OCTAVE = 9;
@@ -15,11 +15,33 @@ public final class VoiceConfig {
   private int octave;
   private int volume;
 
-  private VoiceConfig(final Voice voice, final int octaveShift) {
+  private VoiceConfig(final Voice voice) {
     this.voice = Objects.requireNonNull(voice, "Voice cannot be null");
     this.setInstrument(voice.getInstrument().getProgram());
-    this.setOctave(voice.getBaseOctave() + octaveShift);
+    this.setOctave(voice.getBaseOctave());
     this.setVolume(voice.getBaseVolume());
+  }
+
+  /**
+   * Copies a voice's settings without sharing mutable state.
+   *
+   * @param source the voice settings to copy
+   */
+  public VoiceConfig(final VoiceConfig source) {
+    this.voice = source.voice;
+    this.instrument = source.instrument;
+    this.octave = source.octave;
+    this.volume = source.volume;
+  }
+
+  /**
+   * Creates untransposed initial settings from the four cycling voice profiles.
+   *
+   * @param voiceIndex zero-based source line index
+   * @return independent initial settings
+   */
+  public static VoiceConfig defaults(final int voiceIndex) {
+    return new VoiceConfig(Voice.forIndex(voiceIndex));
   }
 
   /**
@@ -27,16 +49,22 @@ public final class VoiceConfig {
    *
    * @param voiceIndex zero-based voice index
    * @param playerConfig global playback settings
-   * @return mutable state initialized from that voice's defaults
+   * @return independent state initialized from configured values or voice defaults
    */
   public static VoiceConfig forVoice(final int voiceIndex, final PlayerConfig playerConfig) {
     final PlayerConfig settings =
         Objects.requireNonNull(playerConfig, "PlayerConfig cannot be null");
-    return new VoiceConfig(Voice.forIndex(voiceIndex), settings.getOctaveShift());
+    final VoiceConfig config = settings.getVoiceConfig(voiceIndex);
+    config.setOctave(config.getOctave() + settings.getOctaveShift());
+    return config;
   }
 
   public int getInstrument() {
     return instrument;
+  }
+
+  public Voice getVoice() {
+    return voice;
   }
 
   /**
@@ -87,5 +115,19 @@ public final class VoiceConfig {
   /** Doubles note velocity, clamping to the MIDI range. */
   public void doubleVolume() {
     this.volume = Math.clamp(this.volume * 2, PlayerConfig.MIN_VOLUME, PlayerConfig.MAX_VOLUME);
+  }
+
+  @Override
+  public boolean equals(final Object obj) {
+    return obj instanceof VoiceConfig other
+        && voice == other.voice
+        && instrument == other.instrument
+        && octave == other.octave
+        && volume == other.volume;
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(voice, instrument, octave, volume);
   }
 }
