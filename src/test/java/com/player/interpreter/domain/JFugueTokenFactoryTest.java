@@ -9,7 +9,7 @@ class JFugueTokenFactoryTest {
   private static final int BPM_120 = 120;
   private static final int BPM_90 = 90;
   private static final int VOICE_3 = 3;
-  private static final int INSTRUMENT_BANDONEON = 24;
+  private static final int INSTRUMENT_BANDONEON = 23;
   private static final int INSTRUMENT_MAX = 127;
   private static final int OCTAVE_5 = 5;
   private static final int OCTAVE_6 = 6;
@@ -35,7 +35,7 @@ class JFugueTokenFactoryTest {
   void givenInstrumentId_whenInstrument_thenReturnsInstrumentToken() {
     // Given & When & Then
     assertEquals("I0", JFugueTokenFactory.instrument(0));
-    assertEquals("I24", JFugueTokenFactory.instrument(INSTRUMENT_BANDONEON));
+    assertEquals("I23", JFugueTokenFactory.instrument(INSTRUMENT_BANDONEON));
     assertEquals("I127", JFugueTokenFactory.instrument(INSTRUMENT_MAX));
   }
 

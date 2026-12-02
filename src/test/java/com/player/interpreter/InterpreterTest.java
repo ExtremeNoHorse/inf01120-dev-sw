@@ -85,7 +85,7 @@ class InterpreterTest {
 
     // Then
     assertTrue(result.contains("V0 I6 :CE(7,100) C6qa100"));
-    assertTrue(result.contains("V1 I20 :CE(7,100) E5qa80"));
+    assertTrue(result.contains("V1 I19 :CE(7,100) E5qa80"));
     assertTrue(result.contains("V2 I0 :CE(7,100) G4qa60"));
     assertTrue(result.contains("V3 I70 :CE(7,100) C3wa40"));
   }
@@ -96,7 +96,7 @@ class InterpreterTest {
     final String result = interpreter.interpret("OC\nC");
 
     // Then
-    assertEquals("T120 V0 I6 :CE(7,100) I110 C6a100 V1 I20 :CE(7,100) C5a80", result);
+    assertEquals("T120 V0 I6 :CE(7,100) I109 C6a100 V1 I19 :CE(7,100) C5a80", result);
   }
 
   @Test
@@ -109,7 +109,7 @@ class InterpreterTest {
 
     // Then
     assertTrue(result.contains("V0 I6 :CE(7,100) C6qa100"));
-    assertFalse(result.contains("V1 I20"));
+    assertFalse(result.contains("V1 I19"));
     assertTrue(result.contains("V2 I0 :CE(7,100) D4qa60"));
   }
 
@@ -130,7 +130,7 @@ class InterpreterTest {
   @Test
   void givenControlBetweenNoteAndFallback_whenInterpret_thenFallbackEmitsRest() {
     // Given & When & Then
-    assertEquals("T120 V0 I6 :CE(7,100) A6a100 I24 Rq", interpreter.interpret("A!H"));
+    assertEquals("T120 V0 I6 :CE(7,100) A6a100 I23 Rq", interpreter.interpret("A!H"));
   }
 
   @Test
@@ -159,7 +159,7 @@ class InterpreterTest {
 
     // Then
     assertTrue(result.contains("T130"));
-    assertTrue(result.contains("I24"));
+    assertTrue(result.contains("I23"));
     assertTrue(result.contains("C7a100"));
   }
 
@@ -170,7 +170,7 @@ class InterpreterTest {
 
     // Then
     assertEquals(
-        "T120 V0 I6 :CE(7,100) C6qa100 T130 C6qa100 V1 I20 :CE(7,100) C5qa80 C5qa80", result);
+        "T120 V0 I6 :CE(7,100) C6qa100 T130 C6qa100 V1 I19 :CE(7,100) C5qa80 C5qa80", result);
     assertEquals(PlayerConfig.DEFAULT_BPM, interpreter.getPlayerConfig().getGlobalBpm());
   }
 
@@ -180,7 +180,7 @@ class InterpreterTest {
     final String result = interpreter.interpret("?C:3\nC:3");
 
     // Then
-    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I20 :CE(7,100) C5qa80", result);
+    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I19 :CE(7,100) C5qa80", result);
   }
 
   @Test
@@ -196,7 +196,7 @@ class InterpreterTest {
     final String result = interpreter.interpret("C:3\nC:3");
 
     // Then: octaves go 6 -> 7 and 5 -> 6; velocities stay, channel volume becomes 50
-    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,50) C7qa100 V1 I20 :CE(7,50) C6qa80", result);
+    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,50) C7qa100 V1 I19 :CE(7,50) C6qa80", result);
   }
 
   @Test
@@ -254,7 +254,7 @@ class InterpreterTest {
 
     // Then
     assertEquals(
-        ("T120 V0 I6 :CE(7,100) C%da100 V1 I20 :CE(7,100) C%da80 "
+        ("T120 V0 I6 :CE(7,100) C%da100 V1 I19 :CE(7,100) C%da80 "
                 + "V2 I0 :CE(7,100) C%da60 V3 I70 :CE(7,100) C%da40")
             .formatted(sopranoOctave, altoOctave, tenorOctave, bassOctave),
         result);

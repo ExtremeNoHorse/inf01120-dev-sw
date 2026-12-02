@@ -1,54 +1,52 @@
 package com.player.config;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 
-/** A named General MIDI instrument and its program number. */
+/** Named shortcuts for commands and voice defaults in the General MIDI catalog. */
 public enum Instrument {
-  PIANO(0, "Acoustic Grand Piano"),
-  HARPSICHORD(6, "Harpsichord"),
-  MARIMBA(12, "Marimba"),
-  XYLOPHONE(13, "Xylophone"),
-  TUBULAR_BELLS(15, "Tubular Bells"),
-  CHURCH_ORGAN(20, "Church Organ"),
-  BANDONEON(24, "Bandoneon"),
-  GUITAR_ACOUSTIC(25, "Acoustic Guitar"),
-  GUITAR_ELECTRIC(27, "Electric Guitar"),
-  BASS_ACOUSTIC(32, "Acoustic Bass"),
-  VIOLIN(40, "Violin"),
-  CELLO(42, "Cello"),
-  TIMPANI(47, "Timpani"),
-  CHOIR_AAHS(52, "Choir Aahs"),
-  TRUMPET(56, "Trumpet"),
-  TROMBONE(57, "Trombone"),
-  FRENCH_HORN(60, "French Horn"),
-  ALTO_SAX(65, "Alto Sax"),
-  OBOE(68, "Oboe"),
-  BASSOON(70, "Bassoon"),
-  CLARINET(71, "Clarinet"),
-  FLUTE(73, "Flute"),
-  SYNTH_LEAD(80, "Lead 1 (square)"),
-  BAGPIPE(110, "Bagpipe"),
-  AGOGO(114, "Agogo"),
-  SEASHORE(123, "Seashore");
+  PIANO(0),
+  HARPSICHORD(6),
+  MARIMBA(12),
+  XYLOPHONE(13),
+  TUBULAR_BELLS(14),
+  CHURCH_ORGAN(19),
+  BANDONEON(23),
+  GUITAR_ACOUSTIC(25),
+  GUITAR_ELECTRIC(27),
+  BASS_ACOUSTIC(32),
+  VIOLIN(40),
+  CELLO(42),
+  TIMPANI(47),
+  CHOIR_AAHS(52),
+  TRUMPET(56),
+  TROMBONE(57),
+  FRENCH_HORN(60),
+  ALTO_SAX(65),
+  OBOE(68),
+  BASSOON(70),
+  CLARINET(71),
+  FLUTE(73),
+  SYNTH_LEAD(80),
+  BAGPIPE(109),
+  AGOGO(113),
+  SEASHORE(122);
 
-  private static final Map<Integer, String> GENERAL_MIDI_INSTRUMENTS;
-
-  static {
-    final Map<Integer, String> instruments = new LinkedHashMap<>();
-    for (final Instrument instrument : values()) {
-      instruments.put(instrument.program, instrument.displayName);
-    }
-    GENERAL_MIDI_INSTRUMENTS = Collections.unmodifiableMap(instruments);
-  }
+  private static final int PROGRAM_COUNT = 128;
+  private static final Map<Integer, String> GENERAL_MIDI_INSTRUMENTS =
+      Collections.unmodifiableMap(loadCatalog());
 
   private final int program;
-  private final String displayName;
 
-  Instrument(final int program, final String name) {
+  Instrument(final int program) {
     this.program = program;
-    this.displayName = name;
   }
 
   public int getProgram() {
@@ -56,10 +54,41 @@ public enum Instrument {
   }
 
   public String getName() {
-    return displayName;
+    return GENERAL_MIDI_INSTRUMENTS.get(program);
   }
 
+  /**
+   * Returns all 128 instruments loaded from the bundled General MIDI catalog.
+   *
+   * @return immutable catalog ordered by zero-based MIDI program number (0-127)
+   */
   public static Map<Integer, String> getGeneralMidiInstruments() {
     return GENERAL_MIDI_INSTRUMENTS;
+  }
+
+  private static Map<Integer, String> loadCatalog() {
+    final Properties catalog = new Properties();
+    try (InputStream input = Instrument.class.getResourceAsStream("/general-midi.properties")) {
+      if (input == null) {
+        throw new IllegalStateException("General MIDI catalog not found");
+      }
+      try (Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+        catalog.load(reader);
+      }
+    } catch (final IOException ex) {
+      throw new IllegalStateException("Unable to load General MIDI catalog", ex);
+    }
+    if (catalog.size() != PROGRAM_COUNT) {
+      throw new IllegalStateException("General MIDI catalog must contain 128 instruments");
+    }
+    final Map<Integer, String> instruments = new LinkedHashMap<>();
+    for (int program = 0; program < PROGRAM_COUNT; program++) {
+      final String name = catalog.getProperty(Integer.toString(program));
+      if (name == null || name.isBlank()) {
+        throw new IllegalStateException("Invalid General MIDI instrument: " + program);
+      }
+      instruments.put(program, name);
+    }
+    return instruments;
   }
 }

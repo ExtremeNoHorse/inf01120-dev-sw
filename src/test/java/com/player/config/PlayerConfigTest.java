@@ -2,7 +2,6 @@ package com.player.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +19,6 @@ class PlayerConfigTest {
   private static final int TEST_BPM_130 = 130;
   private static final int TEST_HIGH_BPM = 999;
   private static final int TEST_NEG_BPM = -10;
-  private static final int MIN_GM_INSTRUMENTS = 25;
 
   @Test
   void givenValidParameters_whenConstructed_thenSetsGlobalSettings() {
@@ -100,17 +98,6 @@ class PlayerConfigTest {
 
     config.setGlobalBpm(TEST_NEG_BPM);
     assertEquals(PlayerConfig.MIN_BPM, config.getGlobalBpm());
-  }
-
-  @Test
-  void givenGeneralMidiCatalog_whenQueried_thenContainsAtLeast25Instruments() {
-    // Given & When
-    final var catalog = Instrument.getGeneralMidiInstruments();
-
-    // Then
-    assertTrue(catalog.size() >= MIN_GM_INSTRUMENTS);
-    assertTrue(catalog.containsKey(Instrument.CHURCH_ORGAN.getProgram()));
-    assertTrue(catalog.containsKey(Instrument.TUBULAR_BELLS.getProgram()));
   }
 
   @Test

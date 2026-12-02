@@ -371,7 +371,7 @@ class MainPresenterTest {
 
     // Then
     assertEquals(List.of(1, PlayerConfig.DEFAULT_BPM, PlayerConfig.DEFAULT_VOLUME), view.settings);
-    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I20 :CE(7,100) C6qa80", engine.played);
+    assertEquals("T120 V0 I6 :CE(7,100) C7qa100 V1 I19 :CE(7,100) C6qa80", engine.played);
   }
 
   @Test
