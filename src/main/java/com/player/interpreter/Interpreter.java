@@ -27,7 +27,7 @@ public final class Interpreter {
 
   private final DomainMapper mapper;
   private PlayerConfig playerConfig;
-  private StringBuilder pattern;
+  private StringBuilder pattern = new StringBuilder();
   private final List<List<Timeline.Event>> events = new ArrayList<>();
   private int lineStart;
   private int charOffset;
@@ -43,17 +43,16 @@ public final class Interpreter {
    */
   public Interpreter(final DomainMapper mapper, final PlayerConfig playerConfig) {
     this.mapper = mapper;
-    this.playerConfig = playerConfig;
+    this.playerConfig = new PlayerConfig(playerConfig);
   }
 
   /**
    * Replaces the playback configuration used by the next interpretations.
    *
    * @param config the new playback configuration
-   * @throws NullPointerException if config is null
    */
   public void configure(final PlayerConfig config) {
-    this.playerConfig = config;
+    this.playerConfig = new PlayerConfig(config);
   }
 
   /**
@@ -239,7 +238,7 @@ public final class Interpreter {
 
   /** Appends a token to the pattern and, if it is a sound, records when it sounds. */
   private void appendToken(final SoundToken soundToken) {
-    pattern.append(soundToken.token()).append(SPACE);
+    this.pattern.append(soundToken.token()).append(SPACE);
     if (soundToken.isSound()) {
       final double end = beat + soundToken.duration().getBeats();
       events.getLast().add(new Timeline.Event(charOffset, beat, end));

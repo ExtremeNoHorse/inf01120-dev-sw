@@ -200,6 +200,30 @@ class InterpreterTest {
   }
 
   @Test
+  void givenConstructorSettings_whenChangedExternally_thenKeepsOriginalSettings() {
+    final PlayerConfig settings = PlayerConfig.defaults();
+    final Interpreter configured = new Interpreter(DomainMapper.defaults(), settings);
+
+    settings.setGlobalBpm(CUSTOM_BPM);
+    settings.setGlobalVolume(0);
+    settings.setOctaveShift(1);
+
+    assertEquals("T120 V0 I6 :CE(7,100) A6a100", configured.interpret("A"));
+  }
+
+  @Test
+  void givenConfiguredSettings_whenChangedExternally_thenKeepsConfiguredSettings() {
+    final PlayerConfig settings = new PlayerConfig(1, 0, CUSTOM_BPM);
+    interpreter.configure(settings);
+
+    settings.setGlobalBpm(PlayerConfig.DEFAULT_BPM);
+    settings.setGlobalVolume(PlayerConfig.DEFAULT_VOLUME);
+    settings.setOctaveShift(PlayerConfig.DEFAULT_OCTAVE_SHIFT);
+
+    assertEquals("T" + CUSTOM_BPM + " V0 I6 :CE(7,0) A7a100", interpreter.interpret("A"));
+  }
+
+  @Test
   void givenSettingsWithZeroVolume_whenInterpret_thenMutesChannelButKeepsVelocity() {
     // Given
     final PlayerConfig settings =
