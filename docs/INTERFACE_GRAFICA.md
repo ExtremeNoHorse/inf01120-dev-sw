@@ -4,11 +4,14 @@ Protótipo da interface projetada nos croquis (`front/Tela_1..4`), implementado 
 
 ## Como executar
 
-O `App` abre a interface gráfica.
+Com JDK 25 ou superior e Maven, gere o JAR executável com todas as dependências:
 
 ```bash
-mvn compile exec:java -Dexec.mainClass=com.player.App
+mvn package
+java -jar target/ttm-0.1.0-SNAPSHOT.jar
 ```
+
+O JAR pode ser copiado para outra máquina com Java 25 ou superior, sem Maven. Também pode ser aberto com dois cliques se o sistema associar arquivos `.jar` ao Java.
 
 Ou pela IDE: rodar `com.player.App`. As músicas ficam salvas na pasta `musics/` do diretório de execução, que está no `.gitignore`.
 
