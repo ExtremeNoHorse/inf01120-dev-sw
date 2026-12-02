@@ -51,29 +51,6 @@ public final class Interpreter {
   }
 
   /**
-   * Computes when each character of the text sounds, so the playback position can be traced back to
-   * the source text.
-   *
-   * @param text the input text, where each line corresponds to an independent voice
-   * @return the timeline with one entry per source line, including empty lines
-   * @throws TtmException if input is null
-   */
-  public Timeline timeline(final String text) {
-    return compile(text, playerConfig).timeline();
-  }
-
-  /**
-   * Interprets text using independent execution settings.
-   *
-   * @param text input text with one voice per source line
-   * @return compiled JFugue pattern
-   * @throws TtmException if input is null
-   */
-  public String interpret(final String text) {
-    return compile(text, playerConfig).pattern();
-  }
-
-  /**
    * Compiles audio and UI metadata from one isolated execution state.
    *
    * @param text input text with one voice per source line

@@ -131,7 +131,6 @@ classDiagram
         +void stop()
         +void configure(PlayerConfig config)
         +void seek(int tick)
-        +Timeline timeline(String content)
         +long getTickPosition()
         +long getTickLength()
         +boolean isActive()
@@ -146,8 +145,6 @@ classDiagram
         +Interpreter(DomainMapper mapper, PlayerConfig playerConfig)
         +void configure(PlayerConfig config)
         +PlayerConfig getPlayerConfig()
-        +String interpret(String text)
-        +Timeline timeline(String text)
         +InterpretationResult compile(String text, PlayerConfig config)
     }
 
