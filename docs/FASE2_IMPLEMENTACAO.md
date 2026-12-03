@@ -25,13 +25,14 @@ Este documento descreve detalhadamente as novas funcionalidades, regras de mapea
 - O arquivo é gerado através do motor JFugue (`MidiFileManager.savePatternToMidi`) utilizando *try-with-resources* para garantir fechamento determinístico de descritores no sistema operacional.
 
 ### MUDANÇA 3 — Catálogo de Instrumentos General MIDI
-- A classe `PlayerConfig` disponibiliza constantes e um catálogo estático `getGeneralMidiInstruments()` com 26 instrumentos do padrão General MIDI (superando o requisito mínimo de 25).
+- A classe `Instrument` disponibiliza `getGeneralMidiInstruments()` com os 128 instrumentos General MIDI, carregados uma vez de `src/main/resources/general-midi.properties` usando `Properties` do Java. O catálogo é imutável e ordenado por programa MIDI (0–127); o enum mantém os atalhos usados pelos comandos e pelas vozes.
+- Os números GM abaixo seguem a referência (1–128); os programas enviados ao MIDI são esses números menos um.
 - Instrumentos obrigatórios incluídos:
   - **Church Organ / Pipe Organ** (GM #20)
   - **Tubular Bells** (GM #15)
-  - **Cravo / Harpsichord** (GM #6)
-  - **Piano Acústico** (GM #0)
-  - **Fagote / Bassoon** (GM #70)
+  - **Cravo / Harpsichord** (GM #7)
+  - **Piano Acústico** (GM #1)
+  - **Fagote / Bassoon** (GM #71)
   - **Bandoneon** (GM #24)
   - **Agogô** (GM #114)
   - **Ondas do Mar / Seashore** (GM #123)
@@ -44,10 +45,10 @@ Este documento descreve detalhadamente as novas funcionalidades, regras de mapea
 - **Configuração Base por Voz**:
   | Voz | Registro | Instrumento Base | Oitava Base | Volume Base |
   |-----|----------|-------------------|-------------|-------------|
-  | Voz 0 | Soprano | Cravo (GM #6) | 6 | 100 |
+  | Voz 0 | Soprano | Cravo (GM #7) | 6 | 100 |
   | Voz 1 | Contralto/Alto | Órgão (GM #20) | 5 | 80 |
-  | Voz 2 | Tenor | Piano (GM #0) | 4 | 60 |
-  | Voz 3 | Baixo | Fagote (GM #70) | 3 | 40 |
+  | Voz 2 | Tenor | Piano (GM #1) | 4 | 60 |
+  | Voz 3 | Baixo | Fagote (GM #71) | 3 | 40 |
 - **Atraso de Entrada (Delay)**:
   - Prefixo `[n]` no início da linha (ex: `[4] C:3`) insere `n` tempos de pausa (`Rq`) antes do início da voz correspondente. O intervalo aceito é de 0 a 10.000 beats.
 - **Notas, Acidentes e Durações**:
@@ -112,12 +113,10 @@ src/main/java/com/player/
 │   └── swing/                             # Telas Swing dos croquis (sem regra de negócio)
 ├── usecase/
 │   └── MusicLibrary.java                  # Facade: criar, importar, salvar, renomear, deletar
-├── repository/
-│   ├── FileMusicRepository.java           # Persistência em arquivos no filesystem
-│   ├── Music.java                         # Entidade de música
-│   └── MusicRepository.java               # Interface do repositório
-└── validation/
-    └── InputValidator.java                # Validador de entradas com regras por predicados
+└── repository/
+    ├── FileMusicRepository.java           # Persistência em arquivos no filesystem
+    ├── Music.java                         # Entidade de música
+    └── MusicRepository.java               # Interface do repositório
 ```
 
 ---

@@ -13,6 +13,8 @@
 O projeto consiste em um **gerador de sequências musicais a partir de um texto de entrada**. O sistema recebe um arquivo de texto e, com base em regras de mapeamento,
 produzirá uma sequência de notas musicais que poderá ser reproduzida pelo JFugue. Os parâmetros são definidos através de um mapeamento de texto para informações musicais.
 
+Os 128 instrumentos General MIDI ficam em [general-midi.properties](src/main/resources/general-midi.properties), no formato `programa=nome`. `Instrument.getGeneralMidiInstruments()` carrega o catálogo uma vez usando `Properties` do Java e devolve um mapa imutável, ordenado por programa MIDI (0–127; na referência General MIDI, 1–128). O arquivo é incluído no JAR e não exige acesso à internet durante a execução.
+
 ## Lista de Requisitos
 
 ### Requisitos Funcionais (RF)
@@ -23,7 +25,7 @@ produzirá uma sequência de notas musicais que poderá ser reproduzida pelo JFu
 2. **RF02 — Salvar origem:** ao editar música importada, sobrescrever o TXT original sem apagá-lo ao remover a cópia da biblioteca.
 3. **RF03 — Interpretação:** mapear o texto caractere a caractere, com notas A–G, acidentes, sete durações, quatro vozes polifônicas, atraso e parâmetros por voz. A tabela completa está no [Mapa de Comandos](docs/MAPA_DE_COMANDOS.md).
 4. **RF04 — Reprodução:** tocar, pausar, retomar, parar, navegar e destacar o trecho corrente sem permitir edição durante o playback.
-5. **RF05 — Configuração:** ajustar BPM global, oitava e volume; aplicar instrumentos-base distintos às vozes e trocá-los por comandos do texto.
+5. **RF05 — Configuração:** ajustar BPM, volume geral e transposição global; configurar instrumento, volume e oitava de cada voz no painel **Vozes**, com valores iniciais independentes por música durante a sessão e acompanhamento dos comandos do texto.
 6. **RF06 — MIDI:** exportar MIDI válido no nome e diretório escolhidos pelo usuário, com confirmação antes de substituir um arquivo existente.
 7. **RF07 — Biblioteca:** renomear e deletar a cópia local de uma música.
 
@@ -42,10 +44,10 @@ A documentação detalhada da Fase 2 está organizada na pasta [docs/](docs/):
 - [**Documentação de Implementação da Fase 2**](docs/FASE2_IMPLEMENTACAO.md): resumo das 4 mudanças, pacotes, classes e qualidade.
 - [**Arquitetura e Princípios SOLID**](docs/ARQUITETURA.md): visão de camadas, padrões de projeto e prevenção de bad smells.
 - [**Mapa de Comandos**](docs/MAPA_DE_COMANDOS.md): tabela de referência para notas, acidentes, durações, polifonia e parâmetros.
-- [**Diagrama de Classes Mermaid**](design/diagram.mmd): modelo estrutural completo das classes próprias do projeto.
+- [**Diagrama de Classes do Backend (Mermaid)**](design/diagram.mmd): componentes de casos de uso, interpretação, configuração, áudio, persistência, validação e erros.
 - [**Interface Gráfica (Swing)**](docs/INTERFACE_GRAFICA.md): como executar, telas, Clean Architecture e padrões de projeto da GUI.
 
-## Diagrama de Classes (fonte Mermaid)
+## Diagrama de Classes do Backend (fonte Mermaid)
 
 O diagrama editável está em [design/diagram.mmd](design/diagram.mmd).
 
@@ -54,7 +56,7 @@ O diagrama editável está em [design/diagram.mmd](design/diagram.mmd).
 Cada princípio SOLID citado no enunciado é aplicado da seguinte forma na arquitetura do programa:
 
 - **S - Single Responsibility:** Cada classe tem uma única responsabilidade para mudar. `Interpreter` só interpreta arquivos de texto para Patterns do JFugue; `Player` coordena reprodução e exportação MIDI; `DomainMapper` mapeia os valores de entrada para comandos a serem executados; `FileMusicRepository` gerencia o sistema de repositório de músicas em sistema de arquivos; `AudioEngine` se encarrega de emitir os sons tocados pelo player. Uma mudança em uma dessas classes não deve afetar o funcionamento das outras.
-- **O - Open/Closed:** Novas regras de mapeamento são adicionadas criando uma nova implementação de `Command` e registrando-a no `DomainMapper.table`, **sem modificar** `Interpreter` nem `Player`. Novos formatos de saída são adicionados implementando `AudioEngine`, sem tocar no domínio. Novas regras de validação são adicionadas a lista do `InputValidator`.
+- **O - Open/Closed:** Novas regras de mapeamento são adicionadas criando uma nova implementação de `Command` e registrando-a no `DomainMapper.table`, **sem modificar** `Interpreter` nem `Player`. Novos formatos de saída são adicionados implementando `AudioEngine`, sem tocar no domínio.
 - **L - Substituição de Liskov:** `Interpreter` opera sobre `Command.execute(PlayerConfig)` sem saber se o `Command` é `Note` ou `ConfigUpdate`. Toda `AudioEngine` é substituível: `JFuguePlayer` pode ser trocada por implementação mock em testes sem alterar `Player`.
 - **I - Segregação de Interfaces:** Interfaces são pequenas e específicas: `Command` (um método), `MusicRepository` (CRUD focado em `Music`), `AudioEngine` (contrato de playback). Nenhuma classe é forçada a implementar métodos que não usa.
 - **D - Inversão de Dependência:** `App` depende de `MusicRepository` e `Player` depende de `AudioEngine`, não das classes concretas `FileMusicRepository` e `JFuguePlayer`. A composição é feita no `App`, permitindo trocar backend de persistência ou motor de áudio via injeção.

@@ -10,12 +10,11 @@ O sistema é estruturado em camadas desacopladas seguindo os princípios de modu
 
 1. **Camada de Aplicação / Entrada**:
    - `App`: *Composition Root* do sistema. Responsável por instanciar e injetar as dependências.
-   - `InputValidator`: Valida o texto-fonte contra regras parametrizáveis antes da execução.
 2. **Camada de Domínio / Interpretação**:
    - `Interpreter`: Lê o texto linha a linha, gerenciando as vozes polifônicas independentes e delays.
      - É o único dono do `PlayerConfig` da reprodução. Recebe a configuração no construtor (injetada pelo `App`), e `configure(config)` troca a configuração das próximas interpretações.
-     - `interpret(text)` aplica essa configuração: o BPM é global; a oitava desloca **todas** as vozes em relação à oitava base, mantendo o registro de cada uma (o soprano continua acima do baixo); o volume vira o volume do canal MIDI (`:CE(7,v)`) de cada voz, funcionando como volume geral. A intensidade das notas não serve para isso, porque o comando espaço a dobra até 127.
-     - `timeline(text)` devolve uma `Timeline`.
+     - `compile(text, config)` aplica a configuração recebida: o BPM é global; a oitava desloca **todas** as vozes em relação à oitava base, mantendo o registro de cada uma (o soprano continua acima do baixo); o volume vira o volume do canal MIDI (`:CE(7,v)`) de cada voz, funcionando como volume geral. A intensidade das notas não serve para isso, porque o comando espaço a dobra até 127.
+     - O `Result` devolvido contém o padrão musical e a `Timeline`.
    - `Timeline`: Registra, para cada caractere que gera nota ou pausa, o tempo musical (em semínimas) em que ele começa e termina. Esse tempo não depende do BPM e corresponde aos ticks da sequência MIDI, por isso permite achar no texto o trecho que está tocando.
    - `DomainMapper`: Dicionário e resolvedor de comandos musicais.
    - `Command`: Interface que encapsula ações musicais sem acoplamento reverso.
@@ -23,7 +22,7 @@ O sistema é estruturado em camadas desacopladas seguindo os princípios de modu
    - `MusicalDuration`: Enum que encapsula as figuras de tempo da partitura, com a duração de cada uma em semínimas (`getBeats()`).
    - `PlayerConfig`: Encapsula o estado musical (oitavas, volumes, instrumentos e BPM).
 3. **Camada de Áudio / Execução**:
-   - `Player`: Orquestrador de alto nível que conecta interpretação, reprodução e exportação. Não guarda configuração própria: `configure` e `getPlayerConfig` repassam para o `Interpreter`, então tocar e exportar usam sempre a mesma configuração. Oferece também `seek`, as consultas de progresso e `timeline`.
+   - `Player`: Orquestrador de alto nível que conecta interpretação, reprodução e exportação. Não guarda configuração própria: `configure` e `getPlayerConfig` repassam para o `Interpreter`, então tocar e exportar usam sempre a mesma configuração. Oferece também `seek` e consultas de progresso; `play` retorna a timeline compilada junto ao áudio.
    - `AudioEngine`: Interface que abstrai o motor de áudio, incluindo a posição e a duração da reprodução (`getTickPosition`, `getTickLength`, `isActive`).
    - `JFuguePlayer`: Adaptador que isola a biblioteca externa JFugue. Monta cada sequência com um parser novo e inicia o sequenciador sem abrir thread. O parser compartilhado do JFugue não zera o tempo das vozes além da `V0`: a segunda reprodução de uma música com várias vozes começava atrasada e com o BPM antigo. Reinícios seguidos, como vários cliques no BPM, também não disputam mais o mesmo parser.
 4. **Camada de Persistência**:
@@ -82,3 +81,9 @@ O sistema é estruturado em camadas desacopladas seguindo os princípios de modu
 | **Switch Statements / If-Else Longos** | Polimorfismo através da interface `Command` e tabela de mapeamento do `DomainMapper`. |
 | **Cirurgia com Espingarda (Shotgun Surgery)** | Adicionar um novo instrumento ou nota altera apenas o catálogo ou mapa de comandos. |
 | **Classes Alternativas com Interfaces Diferentes** | `JFuguePlayer` padronizado sob o contrato unificado de `AudioEngine`. |
+
+## Configurações por música e timeline de execução
+
+O `MainPresenter` mantém um `PlayerConfig` por identificador de música durante a sessão. Além de BPM, volume geral e transposição, essa configuração guarda cópias dos `VoiceConfig` iniciais por índice de linha; posições não configuradas usam o ciclo de padrões de `Voice`. A persistência do texto continua independente dessas configurações em memória.
+
+`Interpreter.compile(text, config)` cria um estado independente em `Interpretation` a cada chamada e retorna um `Result` com padrão JFugue e `Timeline`. A timeline contém tracks identificados por linha, eventos sonoros, atraso de entrada, snapshots imutáveis de instrumento/volume/oitava e mudanças globais de BPM. A UI consulta esses dados por posição para acompanhar reprodução, pausa e busca, sem executar comandos novamente. `Player.play` retorna a timeline compilada junto ao padrão enviado ao motor de áudio; a exportação usa o mesmo compilador e pode receber a configuração de outra música sem alterar a sessão ativa. O contrato e a implementação do motor de áudio permanecem os existentes.

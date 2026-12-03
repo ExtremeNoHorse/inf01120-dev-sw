@@ -1,13 +1,12 @@
 package com.player.interpreter.domain.commands;
 
 import com.player.config.PlayerConfig;
+import com.player.config.VoiceConfig;
 import com.player.interpreter.domain.JFugueTokenFactory;
 import com.player.interpreter.domain.MusicalDuration;
-import java.util.Objects;
 
 /**
- * Represents a musical note command that reads the player's configuration state to generate a
- * correctly formatted JFugue note token.
+ * Represents a musical note command that reads the current voice state to generate a JFugue token.
  *
  * <p>Supports accidentals (e.g., "#", "b") and duration figures (e.g., semibreve, semínima).
  */
@@ -21,18 +20,6 @@ public record Note(String cmd, MusicalDuration duration) implements Command {
    */
   public Note(final String cmd) {
     this(cmd, null);
-  }
-
-  /**
-   * Constructs a new {@code Note} command with an explicit musical duration.
-   *
-   * @param cmd the musical note character and optional accidental (e.g., "A", "C#", "Bb")
-   * @param duration the {@link MusicalDuration} figure, or {@code null} for default
-   * @throws NullPointerException if the provided command character is {@code null}
-   */
-  public Note(final String cmd, final MusicalDuration duration) {
-    this.cmd = Objects.requireNonNull(cmd, "Note command cannot be null");
-    this.duration = duration;
   }
 
   /**
@@ -56,16 +43,17 @@ public record Note(String cmd, MusicalDuration duration) implements Command {
   }
 
   @Override
-  public SoundToken execute(final PlayerConfig config) {
+  public SoundToken execute(final PlayerConfig playerConfig, final VoiceConfig voiceConfig) {
     final MusicalDuration effectiveDuration =
         this.duration != null ? this.duration : MusicalDuration.QUARTER_NOTE;
-    return new SoundToken(buildJfugueToken(this.cmd, this.duration, config), effectiveDuration);
+    final String jFugueToken = buildJfugueToken(this.cmd, this.duration, voiceConfig);
+    return new SoundToken(jFugueToken, effectiveDuration);
   }
 
   private static String buildJfugueToken(
-      final String jfugueNote, final MusicalDuration duration, final PlayerConfig config) {
+      final String jfugueNote, final MusicalDuration duration, final VoiceConfig voiceConfig) {
     final String durationToken = duration != null ? duration.getJfugueToken() : "";
     return JFugueTokenFactory.note(
-        jfugueNote, config.getOctave(), durationToken, config.getVolume());
+        jfugueNote, voiceConfig.getOctave(), durationToken, voiceConfig.getVolume());
   }
 }

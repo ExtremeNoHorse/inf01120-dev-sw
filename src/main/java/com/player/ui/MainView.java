@@ -1,5 +1,6 @@
 package com.player.ui;
 
+import com.player.interpreter.Timeline;
 import com.player.repository.Music;
 import java.nio.file.Path;
 import java.util.List;
@@ -39,11 +40,25 @@ public interface MainView {
   /**
    * Renders the playback settings.
    *
-   * @param octave the current octave
+   * @param octaveShift the octave shift applied to all voices
    * @param bpm the current tempo
    * @param volume the current volume (0-127)
    */
-  void showSettings(int octave, int bpm, int volume);
+  void showSettings(int octaveShift, int bpm, int volume);
+
+  /**
+   * Renders each non-blank source line's voice settings and status.
+   *
+   * @param voices states in source line order, excluding empty lines
+   */
+  void showVoices(List<Timeline.VoiceState> voices);
+
+  /**
+   * Enables configuration controls only while playback is stopped.
+   *
+   * @param editable whether global and voice configuration can be edited
+   */
+  void setConfigurationEditing(boolean editable);
 
   /** Shows the play icon on the playback button. */
   void showPlayButton();

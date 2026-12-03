@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- MusicRepository is an intentionally shared persistence dependency. -->
+  <Match>
+    <Class name="com.player.usecase.MusicLibrary" />
+    <Method name="&lt;init&gt;" params="com.player.repository.MusicRepository" returns="void" />
+    <Bug pattern="EI_EXPOSE_REP2" />
+  </Match>
+</FindBugsFilter>

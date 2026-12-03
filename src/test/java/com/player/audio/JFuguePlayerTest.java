@@ -8,10 +8,17 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.player.config.Instrument;
+import com.player.config.PlayerConfig;
+import com.player.config.VoiceConfig;
 import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
+import com.player.interpreter.domain.JFugueTokenFactory;
+import javax.sound.midi.MidiMessage;
 import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Sequence;
+import javax.sound.midi.ShortMessage;
+import javax.sound.midi.Track;
 import org.jfugue.player.ManagedPlayer;
 import org.jfugue.player.Player;
 import org.junit.jupiter.api.Assumptions;
@@ -97,6 +104,31 @@ class JFuguePlayerTest {
 
     // Then
     assertEquals(firstLength, fakePlayer.managedPlayer.startedSequence.getTickLength());
+  }
+
+  @Test
+  void givenEveryGeneralMidiProgram_whenPlayed_thenEmitsMatchingProgramChange() {
+    final FakePlayer fakePlayer = new FakePlayer();
+    final JFuguePlayer player = new JFuguePlayer(fakePlayer);
+    final VoiceConfig voice = VoiceConfig.forVoice(0, PlayerConfig.defaults());
+
+    for (final int program : Instrument.getGeneralMidiInstruments().keySet()) {
+      voice.setInstrument(program);
+      player.play(JFugueTokenFactory.instrument(voice.getInstrument()) + " C6q");
+
+      int programChanges = 0;
+      for (final Track track : fakePlayer.managedPlayer.startedSequence.getTracks()) {
+        for (int index = 0; index < track.size(); index++) {
+          final MidiMessage message = track.get(index).getMessage();
+          if (message instanceof ShortMessage midi
+              && midi.getCommand() == ShortMessage.PROGRAM_CHANGE) {
+            assertEquals(program, midi.getData1());
+            programChanges++;
+          }
+        }
+      }
+      assertEquals(1, programChanges);
+    }
   }
 
   @Test
