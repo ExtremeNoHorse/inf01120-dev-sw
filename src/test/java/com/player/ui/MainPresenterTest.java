@@ -27,6 +27,8 @@ import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.ShortMessage;
 import javax.sound.midi.Track;
+import org.jfugue.midi.MidiFileManager;
+import org.jfugue.pattern.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -762,7 +764,7 @@ class MainPresenterTest {
       if (parent != null && !Files.exists(parent)) {
         Files.createDirectories(parent);
       }
-      Files.writeString(targetPath, patternStr);
+      MidiFileManager.savePatternToMidi(new Pattern(patternStr), targetPath.toFile());
     }
   }
 
