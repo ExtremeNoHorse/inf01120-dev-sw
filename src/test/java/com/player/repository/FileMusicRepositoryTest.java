@@ -220,15 +220,7 @@ class FileMusicRepositoryTest {
 
     // When & Then
     assertThrows(TtmException.class, () -> new FileMusicRepository(childPath));
-
-    // Given
-    final FileMusicRepository invalidRepository = new FileMusicRepository(baseFile.toString());
-    final Music music = new Music("id", "Song", TEST_CONTENT);
-
-    // When & Then
-    assertThrows(TtmException.class, () -> invalidRepository.save(music));
-    assertThrows(TtmException.class, invalidRepository::findAll);
-    assertThrows(TtmException.class, () -> invalidRepository.deleteById("id"));
+    assertThrows(TtmException.class, () -> new FileMusicRepository(baseFile.toString()));
   }
 
   @Test

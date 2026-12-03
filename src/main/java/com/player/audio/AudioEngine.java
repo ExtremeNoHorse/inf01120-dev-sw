@@ -1,5 +1,8 @@
 package com.player.audio;
 
+import java.io.IOException;
+import java.nio.file.Path;
+
 /**
  * Interface abstracting audio playback mechanisms, isolating third-party sound libraries like
  * JFugue.
@@ -21,6 +24,15 @@ public interface AudioEngine {
 
   /** Stops playback and resets state. */
   void stop();
+
+  /**
+   * Exports music as MIDI file.
+   *
+   * @param patternStr text used to play the music
+   * @param targetPath path in which the MIDI file will be saved
+   * @throws IOException if creating directories or writing the MIDI file fails
+   */
+  void exportMidi(String patternStr, Path targetPath) throws IOException;
 
   /**
    * Seeks to a specific tick position in the audio stream.

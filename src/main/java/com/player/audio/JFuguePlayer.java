@@ -2,11 +2,17 @@ package com.player.audio;
 
 import com.player.exception.ErrorCode;
 import com.player.exception.TtmException;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Objects;
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Sequence;
+import org.jfugue.midi.MidiFileManager;
 import org.jfugue.midi.MidiParserListener;
+import org.jfugue.pattern.Pattern;
 import org.jfugue.player.ManagedPlayer;
 import org.jfugue.player.Player;
 import org.jfugue.player.SequencerManager;
@@ -61,6 +67,19 @@ public final class JFuguePlayer implements AudioEngine {
   public void stop() {
     managedPlayer.finish();
     managedPlayer.reset();
+  }
+
+  @Override
+  public void exportMidi(final String patternStr, final Path targetPath) throws IOException {
+    final Path parent = targetPath.getParent();
+    if (parent != null && !Files.exists(parent)) {
+      Files.createDirectories(parent);
+    }
+
+    final Pattern pattern = new Pattern(patternStr);
+    try (OutputStream out = Files.newOutputStream(targetPath)) {
+      MidiFileManager.savePatternToMidi(pattern, out);
+    }
   }
 
   @Override

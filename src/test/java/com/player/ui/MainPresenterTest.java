@@ -27,6 +27,8 @@ import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.ShortMessage;
 import javax.sound.midi.Track;
+import org.jfugue.midi.MidiFileManager;
+import org.jfugue.pattern.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -704,6 +706,8 @@ class MainPresenterTest {
 
   private static final class FakeEngine implements AudioEngine {
     private String played;
+    private String exportedPattern;
+    private Path exportedPath;
     private boolean paused;
     private boolean resumed;
     private boolean stopped;
@@ -750,6 +754,17 @@ class MainPresenterTest {
     @Override
     public boolean isActive() {
       return active;
+    }
+
+    @Override
+    public void exportMidi(final String patternStr, final Path targetPath) throws IOException {
+      exportedPattern = patternStr;
+      exportedPath = targetPath;
+      final Path parent = targetPath.getParent();
+      if (parent != null && !Files.exists(parent)) {
+        Files.createDirectories(parent);
+      }
+      MidiFileManager.savePatternToMidi(new Pattern(patternStr), targetPath.toFile());
     }
   }
 

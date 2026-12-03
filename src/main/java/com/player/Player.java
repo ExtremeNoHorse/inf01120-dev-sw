@@ -8,12 +8,8 @@ import com.player.interpreter.Interpreter;
 import com.player.interpreter.Timeline;
 import com.player.repository.Music;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
-import org.jfugue.midi.MidiFileManager;
-import org.jfugue.pattern.Pattern;
 
 /**
  * High-level coordinator that bridges music interpretation, playback engine control, and file
@@ -141,15 +137,7 @@ public final class Player {
 
     final String patternStr = interpreter.compile(music.getContent(), config).pattern();
     try {
-      final Path parent = targetPath.getParent();
-      if (parent != null && !Files.exists(parent)) {
-        Files.createDirectories(parent);
-      }
-
-      final Pattern pattern = new Pattern(patternStr);
-      try (OutputStream out = Files.newOutputStream(targetPath)) {
-        MidiFileManager.savePatternToMidi(pattern, out);
-      }
+      audioEngine.exportMidi(patternStr, targetPath);
       music.markAsRecorded();
       return targetPath;
     } catch (final IOException e) {
