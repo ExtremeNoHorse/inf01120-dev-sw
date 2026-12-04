@@ -26,6 +26,7 @@
     <jacoco.version>0.8.15</jacoco.version>
     <surefire.version>3.6.0</surefire.version>
     <shade.version>3.6.0</shade.version>
+    <javadoc.plugin.version>3.11.2</javadoc.plugin.version>
 
     <jacoco.line.coverage.min>0.90</jacoco.line.coverage.min>
   </properties>
@@ -235,6 +236,24 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <!-- Javadoc: gera a API doc (mvn javadoc:javadoc) publicada no GitHub Pages pelo CI. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>${javadoc.plugin.version}</version>
+        <configuration>
+          <show>private</show>
+          <doclint>none</doclint>
+          <encoding>${project.build.sourceEncoding}</encoding>
+          <docencoding>UTF-8</docencoding>
+          <charset>UTF-8</charset>
+          <windowtitle>TTM - Text-To-Music API</windowtitle>
+          <doctitle>TTM - Text-To-Music ${project.version} API</doctitle>
+          <links>
+            <link>https://docs.oracle.com/en/java/javase/25/docs/api/</link>
+          </links>
+        </configuration>
       </plugin>
     </plugins>
   </build>

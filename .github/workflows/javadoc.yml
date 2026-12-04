@@ -1,0 +1,58 @@
+name: Javadoc (GitHub Pages)
+
+# Gera a API doc com o maven-javadoc-plugin e publica na branch `pages`,
+# de onde o GitHub Pages serve o site (Settings → Pages → Deploy from a branch → pages / root).
+# - workflow_dispatch: deploy manual pela aba Actions ("Run workflow").
+# - workflow_call: chamado como último estágio do CI (ci.yml) em push na main.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: javadoc-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Gerar Javadoc e publicar na branch pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v5
+
+      - name: Configurar JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Gerar Javadoc
+        id: javadoc
+        run: |
+          mvn -B javadoc:javadoc
+          index=$(find target -path '*apidocs/index.html' | head -n 1)
+          if [ -z "$index" ]; then
+            echo "::error::index.html do Javadoc não encontrado em target/"
+            exit 1
+          fi
+          echo "dir=$(dirname "$index")" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar na branch pages
+        env:
+          DOCS_DIR: ${{ steps.javadoc.outputs.dir }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$DOCS_DIR"
+          # .nojekyll: o Pages serve os arquivos como estão, sem passar pelo Jekyll.
+          touch .nojekyll
+          git init -q -b pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "deploy javadoc de ${GITHUB_SHA}"
+          # A branch pages só guarda o site gerado: cada deploy a substitui por inteiro.
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pages

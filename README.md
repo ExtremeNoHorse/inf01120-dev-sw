@@ -46,6 +46,7 @@ A documentação detalhada da Fase 2 está organizada na pasta [docs/](docs/):
 - [**Mapa de Comandos**](docs/MAPA_DE_COMANDOS.md): tabela de referência para notas, acidentes, durações, polifonia e parâmetros.
 - [**Diagrama de Classes do Backend (Mermaid)**](design/diagram.mmd): componentes de casos de uso, interpretação, configuração, áudio, persistência, validação e erros.
 - [**Interface Gráfica (Swing)**](docs/INTERFACE_GRAFICA.md): como executar, telas, Clean Architecture e padrões de projeto da GUI.
+- [**Javadoc (API)**](https://extremenohorse.github.io/inf01120-dev-sw/): documentação das classes gerada a partir do código e publicada no GitHub Pages a cada push na `main`.
 
 ## Diagrama de Classes do Backend (fonte Mermaid)
 

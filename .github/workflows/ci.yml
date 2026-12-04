@@ -40,3 +40,11 @@ jobs:
           name: jacoco-report
           path: target/site/jacoco
           if-no-files-found: ignore
+
+  javadoc:
+    name: Javadoc → GitHub Pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/javadoc.yml
