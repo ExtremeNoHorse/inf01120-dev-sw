@@ -1,0 +1,11 @@
+com.player
+com.player.audio
+com.player.config
+com.player.exception
+com.player.interpreter
+com.player.interpreter.domain
+com.player.interpreter.domain.commands
+com.player.repository
+com.player.ui
+com.player.ui.swing
+com.player.usecase
