@@ -1,0 +1,105 @@
+---
+title: TTM — Sequência de Salvar, Reproduzir e Exportar
+config:
+  theme: neutral
+  themeVariables:
+    noteBkgColor: "#ffffff"
+    noteTextColor: "#000000"
+    noteBorderColor: "#333333"
+---
+%% UML 2.5.1: interações (capítulo 17).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% Chamadas síncronas, retornos, ativações e fragmentos com guardas.
+%% Detalhes internos da interpretação e consultas auxiliares de progresso omitidos.
+sequenceDiagram
+    actor Usuario as Usuário
+    participant Janela as janela : MainWindow
+    participant Presenter as presenter : MainPresenter
+    participant Biblioteca as biblioteca : MusicLibrary
+    participant Repositorio as repositorio : FileMusicRepository
+    participant Player as player : Player
+    participant Interpretador as interpretador : Interpreter
+    participant Audio as audio : JFuguePlayer
+
+    Note over Usuario,Presenter: Música aberta no editor e reprodução parada.
+
+    Usuario->Janela: Salvar texto editado
+    Janela->>+Presenter: onSave()
+    Presenter->>Janela: editorText()
+    Janela-->Presenter: texto
+    Presenter->>+Biblioteca: saveContent(music, texto)
+    Biblioteca->>+Repositorio: save(music)
+    Note right of Repositorio: Grava a cópia local.<br/>Se importada, atualiza o TXT de origem.
+    Repositorio-->-Biblioteca: music
+    Biblioteca-->-Presenter: concluído
+    Presenter-->-Janela: concluído
+
+    Usuario->Janela: Reproduzir música
+    Janela->>+Presenter: onPlayPause()
+    Presenter->>Janela: editorText()
+    Janela-->Presenter: texto
+    alt texto vazio
+        Presenter->>Janela: showError(mensagem)
+    else texto não vazio
+        Note right of Presenter: Usa o texto atual do editor.
+        Presenter->>+Player: play(music)
+        Player->>+Interpretador: compile(texto, config)
+        Interpretador-->-Player: result : Interpreter.Result
+        Player->>+Audio: play(result.pattern())
+        Audio-->-Player: concluído
+        Player-->-Presenter: timeline
+        Presenter->>Janela: disableEditorEditing()
+        Presenter->>Janela: setConfigurationEditing(false)
+        Presenter->>Janela: showPauseButton()
+    end
+    Presenter-->-Janela: concluído
+
+    loop reprodução ativa
+        Janela->>+Presenter: onTick()
+        Presenter->>+Player: getTickPosition()
+        Player->>+Audio: getTickPosition()
+        Audio-->-Player: tick
+        Player-->-Presenter: tick
+        Note right of Presenter: Consulta a Timeline.<br/>Atualiza progresso e destaque.
+        Presenter->>Janela: showProgress(progresso)
+        Presenter->>Janela: highlight(offsets)
+        Presenter-->-Janela: concluído
+
+        opt usuário pausa e retoma a reprodução
+            Usuario->Janela: Pausar
+            Janela->>+Presenter: onPlayPause()
+            Presenter->>+Player: pause()
+            Player->>+Audio: pause()
+            Audio-->-Player: concluído
+            Player-->-Presenter: concluído
+            Presenter->>Janela: showPlayButton()
+            Presenter-->-Janela: concluído
+
+            Usuario->Janela: Retomar
+            Janela->>+Presenter: onPlayPause()
+            Presenter->>+Player: resume()
+            Player->>+Audio: resume()
+            Audio-->-Player: concluído
+            Player-->-Presenter: concluído
+            Presenter->>Janela: showPauseButton()
+            Presenter-->-Janela: concluído
+        end
+    end
+
+    opt usuário solicita exportação e texto não vazio
+        Usuario->Janela: Exportar MIDI
+        Janela->>+Presenter: onExport(music)
+        Presenter->>Janela: chooseExportFile(nome)
+        Note right of Janela: Confirma a substituição<br/>se o destino existir.
+        Janela-->Presenter: destino
+        opt destino confirmado
+            Presenter->>+Player: export(music, destino, config)
+            Player->>+Interpretador: compile(texto, config)
+            Interpretador-->-Player: result : Interpreter.Result
+            Player->>+Audio: exportMidi(result.pattern(), destino)
+            Audio-->-Player: concluído
+            Player-->-Presenter: destino
+            Presenter->>Janela: showInfo(mensagem)
+        end
+        Presenter-->-Janela: concluído
+    end

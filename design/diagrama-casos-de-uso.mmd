@@ -1,0 +1,49 @@
+---
+title: TTM — Casos de Uso
+config:
+  theme: neutral
+  look: classic
+  flowchart:
+    padding: 30
+---
+%% UML 2.5.1: casos de uso (18.1.4).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% https://www.geeksforgeeks.org/system-design/use-case-diagram/
+%% Notação UML adaptada ao flowchart para compatibilidade entre versões.
+%% Casos representam objetivos do usuário; passos de diálogos não são casos separados.
+flowchart LR
+    Usuario["○<br/>─┼─<br/>╱ ╲<br/>Usuário"]
+
+    subgraph TTM["TTM — Text-To-Music"]
+        Consultar["Consultar biblioteca"]
+        Criar["Criar música por digitação"]
+        Importar["Importar arquivo TXT"]
+        Editar["Editar e salvar música"]
+        Renomear["Renomear música"]
+        Excluir["Excluir música da biblioteca"]
+        Reproduzir["Reproduzir música"]
+        Controlar["Controlar reprodução"]
+        ConfigurarGlobal["Configurar BPM, volume e transposição"]
+        ConfigurarVoz["Configurar instrumento, volume e oitava por voz"]
+        Exportar["Exportar música como MIDI"]
+    end
+
+    Usuario --- Consultar
+    Usuario --- Criar
+    Usuario --- Importar
+    Usuario --- Editar
+    Usuario --- Renomear
+    Usuario --- Excluir
+    Usuario --- Reproduzir
+    Usuario --- Controlar
+    Usuario --- ConfigurarGlobal
+    Usuario --- ConfigurarVoz
+    Usuario --- Exportar
+
+    Controlar -.->|"«extend»<br/>[reprodução em andamento]"| Reproduzir
+
+    classDef ator fill:none,stroke:none,font-family:monospace
+    classDef caso fill:#fff,stroke:#333,rx:50%,ry:50%
+    class Usuario ator
+    class Consultar,Criar,Importar,Editar,Renomear,Excluir,Reproduzir,Controlar,ConfigurarGlobal,ConfigurarVoz,Exportar caso
+    linkStyle 0,1,2,3,4,5,6,7,8,9,10 marker-start:none,marker-end:none

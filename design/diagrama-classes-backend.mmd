@@ -1,0 +1,132 @@
+---
+title: TTM — Classes do Backend
+config:
+  theme: neutral
+  layout: elk
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+  class:
+    hideEmptyMembersBox: true
+    nodeSpacing: 30
+    rankSpacing: 60
+---
+%% UML 2.5.1: propriedades (9.5.4), operações (9.6.4) e interfaces (10.4.4).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% Visão simplificada: classes centrais; auxiliares e operações herdadas omitidos.
+%% Caixas funcionais e ordem de declaração organizam as camadas de dependência.
+classDiagram
+    direction TB
+
+    namespace Aplicacao["Aplicação"] {
+        class MusicLibrary {
+            +listAll() Music[0..*]
+            +create(name : String) Music
+            +importFile(source : Path) Music
+            +saveContent(music : Music, content : String)
+            +rename(music : Music, newName : String)
+            +delete(music : Music)
+        }
+        class Player {
+            +play(music : Music) Timeline
+            +pause()
+            +resume()
+            +stop()
+            +seek(tick : int)
+            +configure(config : PlayerConfig)
+            +export(music : Music, targetPath : Path, config : PlayerConfig) Path
+        }
+    }
+
+    namespace Persistencia["Persistência"] {
+        class MusicRepository {
+            <<interface>>
+            +newMusic() Music
+            +save(music : Music) Music
+            +getById(id : String) Music[0..1]
+            +findAll() Music[0..*]
+            +deleteById(id : String)
+        }
+        class FileMusicRepository {
+            -baseDir : Path
+        }
+        class Music {
+            -id : String
+            -name : String
+            -content : String
+            -sourcePath : Path[0..1]
+            -hasRecording : boolean
+        }
+    }
+
+    namespace Interpretacao["Interpretação"] {
+        class Interpreter {
+            +compile(text : String, config : PlayerConfig) Interpreter.Result
+            +configure(config : PlayerConfig)
+            +getPlayerConfig() PlayerConfig
+        }
+        class DomainMapper {
+            +toDomain(token : String) Command[0..1]
+            +supports(token : String) boolean
+        }
+    }
+
+    namespace Configuracao["Configuração"] {
+        class PlayerConfig {
+            -octaveShift : int
+            -globalVolume : int
+            -globalBpm : int
+            +getVoiceConfig(voiceIndex : int) VoiceConfig
+            +setVoiceConfig(voiceIndex : int, config : VoiceConfig)
+        }
+        class VoiceConfig {
+            -instrument : int
+            -octave : int
+            -volume : int
+            +setInstrument(instrument : int)
+            +setOctave(octave : int)
+            +setVolume(volume : int)
+        }
+    }
+
+    namespace Comandos["Comandos musicais"] {
+        class Command {
+            <<interface>>
+            +execute(playerConfig : PlayerConfig, voiceConfig : VoiceConfig) SoundToken[0..1]
+        }
+        class Note {
+            -cmd : String
+            -duration : MusicalDuration[0..1]
+        }
+        class ConfigUpdate {
+            -updateAction : BiFunction
+        }
+    }
+
+    namespace Audio["Áudio"] {
+        class AudioEngine {
+            <<interface>>
+            +play(pattern : String)
+            +pause()
+            +resume()
+            +stop()
+            +seek(index : int)
+            +exportMidi(patternStr : String, targetPath : Path)
+        }
+        class JFuguePlayer {
+            -managedPlayer : ManagedPlayer
+        }
+    }
+
+    MusicLibrary "0..*" --> "1" MusicRepository : repository
+    MusicRepository <|.. FileMusicRepository
+    MusicRepository ..> Music
+    Player ..> Music
+    Player "0..*" --> "1" Interpreter : interpreter
+    Player "0..*" --> "1" AudioEngine : audioEngine
+    AudioEngine <|.. JFuguePlayer
+    Interpreter "0..*" --> "1" DomainMapper : mapper
+    Interpreter "1" *-- "1" PlayerConfig : playerConfig
+    DomainMapper "0..*" --> "0..*" Command : table
+    Command <|.. Note
+    Command <|.. ConfigUpdate
+    PlayerConfig "1" *-- "0..*" VoiceConfig : voices

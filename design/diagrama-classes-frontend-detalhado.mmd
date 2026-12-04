@@ -1,0 +1,307 @@
+---
+title: TTM — Classes do Frontend (detalhado)
+config:
+  theme: neutral
+  layout: elk
+  elk:
+    preset: modelOrder
+    considerModelOrder: NODES_AND_EDGES
+  class:
+    hideEmptyMembersBox: true
+    nodeSpacing: 30
+    rankSpacing: 50
+---
+%% UML 2.5.1: propriedades (9.5.4), operações (9.6.4), interfaces (10.4.4) e enums (10.5.4).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% Atributos, constantes, construtores e métodos declarados, incluindo privados.
+%% Records incluem construtor canônico, acessores e equals/hashCode/toString gerados.
+%% Enums incluem values/valueOf gerados; atributos finais usam {readOnly}.
+%% Tipos genéricos usam templates UML; membros estáticos são sublinhados.
+%% Auxiliares omitidos: Theme, FileDialogs e listeners anônimos.
+%% Classes externas e classes da outra camada são apenas referências de contexto.
+%% Caixas são agrupamentos funcionais, não uma cópia dos pacotes Java.
+%% Ordem dos blocos e escrita equivalente das arestas orientam o layout, preservando a UML.
+classDiagram
+    direction LR
+
+    namespace Entrada["Inicialização"] {
+        class App
+    }
+
+    namespace Contrato["Contrato da visão"] {
+        class MainView {
+            <<interface>>
+            +showMusics(musics : List&lt;Music&gt;, selected : Music)*
+            +showStartScreen()*
+            +showEditor(music : Music)*
+            +editorText() String*
+            +showSettings(octaveShift : int, bpm : int, volume : int)*
+            +showVoices(voices : List&lt;Timeline.VoiceState&gt;)*
+            +setConfigurationEditing(editable : boolean)*
+            +showPlayButton()*
+            +showPauseButton()*
+            +enableEditorEditing()*
+            +disableEditorEditing()*
+            +showProgress(permille : int)*
+            +highlight(offsets : List&lt;Integer&gt;)*
+            +showError(message : String)*
+            +showInfo(message : String)*
+            +askText(message : String, initialValue : String) Optional&lt;String&gt;*
+            +confirm(message : String) boolean*
+            +chooseTextFile() Optional&lt;Path&gt;*
+            +chooseExportFile(suggestedName : String) Optional&lt;Path&gt;*
+        }
+    }
+
+    namespace Apresentacao["Apresentação MVP"] {
+        class MainPresenter {
+            -PROGRESS_SCALE : int = 1000 #123;readOnly#125;$
+            -library : MusicLibrary #123;readOnly#125;
+            -player : Player #123;readOnly#125;
+            -defaultSettings : PlayerConfig #123;readOnly#125;
+            -musicSettings : Map&lt;String, PlayerConfig&gt; #123;readOnly#125;
+            -view : MainView[0..1]
+            -current : Music[0..1]
+            -timeline : Timeline
+            -visibleVoiceIndices : List&lt;Integer&gt;
+            -state : MainPresenter.PlaybackState
+            -sessionStarted : boolean
+            +MainPresenter(library : MusicLibrary, player : Player)
+            +attach(mainView : MainView)
+            +onNewMusic()
+            +onTypeText()
+            +onUpload()
+            +onSelect(music : Music)
+            +onSave()
+            +onRename(music : Music)
+            +onDelete(music : Music)
+            +onExport(music : Music)
+            +onPlayPause()
+            +onStop()
+            +onRestart()
+            +onNext()
+            +onSeek(permille : int)
+            +onOctaveShiftChange(delta : int)
+            +onBpmChange(steps : int)
+            +onVolumeChange(volume : int)
+            +onTick()
+            +onClose()
+            -open(music : Music)
+            -play()
+            -stop()
+            +onTextChanged()
+            +onVoiceInstrumentChange(index : int, instrument : int)
+            +onVoiceVolumeChange(index : int, volume : int)
+            +onVoiceOctaveChange(index : int, octave : int)
+            -updateVoice(index : int, change : Consumer&lt;VoiceConfig&gt;)
+            -updateSettings(change : Consumer&lt;PlayerConfig&gt;)
+            -settingsFor(music : Music) PlayerConfig
+            -voiceIndices() List&lt;Integer&gt;
+            -showInitialVoices()
+            -showInitialVoices(status : Timeline.Status)
+            -showProgress()
+            -showPlaybackAt(fraction : double)
+            -showSettings()
+            -setState(newState : MainPresenter.PlaybackState)
+            -refreshList()
+            -withEditorText(music : Music) Music
+            -requireText(text : String)$
+            -run(action : Runnable)
+        }
+        class PlaybackState["MainPresenter.PlaybackState"] {
+            <<enumeration>>
+            STOPPED
+            PLAYING
+            PAUSED
+            +values() MainPresenter.PlaybackState[0..*]$
+            +valueOf(name : String) MainPresenter.PlaybackState$
+        }
+    }
+
+    namespace Janela["Janela principal"] {
+        class MainWindow {
+            -START_CARD : String = "start" #123;readOnly#125;$
+            -EDITOR_CARD : String = "editor" #123;readOnly#125;$
+            -APP_TITLE : String = "TTM - Text-To-Music" #123;readOnly#125;$
+            -TICK_MILLIS : int = 100 #123;readOnly#125;$
+            -frame : JFrame #123;readOnly#125;
+            -cards : CardLayout #123;readOnly#125;
+            -center : JPanel #123;readOnly#125;
+            -musicList : MusicListPanel #123;readOnly#125;
+            -editor : EditorPanel #123;readOnly#125;
+            -playbackBar : PlaybackBar #123;readOnly#125;
+            -MainWindow(presenter : MainPresenter)
+            +open(presenter : MainPresenter)$
+            +showMusics(musics : List&lt;Music&gt;, selected : Music)
+            +showStartScreen()
+            +showEditor(music : Music)
+            +editorText() String
+            +showSettings(octaveShift : int, bpm : int, volume : int)
+            +showVoices(states : List&lt;Timeline.VoiceState&gt;)
+            +setConfigurationEditing(editable : boolean)
+            +showPlayButton()
+            +showPauseButton()
+            +enableEditorEditing()
+            +disableEditorEditing()
+            +showProgress(permille : int)
+            +highlight(offsets : List&lt;Integer&gt;)
+            +showError(message : String)
+            +showInfo(message : String)
+            +askText(message : String, initialValue : String) Optional&lt;String&gt;
+            +confirm(message : String) boolean
+            +chooseTextFile() Optional&lt;Path&gt;
+            +chooseExportFile(suggestedName : String) Optional&lt;Path&gt;
+        }
+    }
+
+    namespace Biblioteca["Entrada e biblioteca"] {
+        class StartPanel {
+            -panel : JPanel #123;readOnly#125;
+            ~StartPanel(presenter : MainPresenter)
+            ~component() JPanel
+            -card(icon : String, title : String, description : String, buttonText : String, action : Runnable) JPanel$
+            -centered&lt;T : Class &gt; JComponent&gt;(component : T) T$
+        }
+        class MusicListPanel {
+            -NAME_WIDTH : int = 190 #123;readOnly#125;$
+            -panel : JPanel #123;readOnly#125;
+            -model : DefaultListModel&lt;Music&gt; #123;readOnly#125;
+            -list : JList&lt;Music&gt; #123;readOnly#125;
+            -updating : boolean
+            ~MusicListPanel(presenter : MainPresenter)
+            ~component() JPanel
+            ~show(musics : List&lt;Music&gt;, selected : Music)
+            -contextMenuOpener(presenter : MainPresenter) MouseAdapter
+            -wrapped(name : String) String$
+            -item(label : String, music : Music, action : Consumer&lt;Music&gt;) JMenuItem$
+        }
+    }
+
+    namespace Edicao["Edição e vozes"] {
+        class EditorPanel {
+            -panel : JPanel #123;readOnly#125;
+            -editorWithVoices : JPanel #123;readOnly#125;
+            -voices : VoicesPanel #123;readOnly#125;
+            -textArea : JTextArea #123;readOnly#125;
+            -painter : Highlighter.HighlightPainter #123;readOnly#125;
+            ~EditorPanel(presenter : MainPresenter)
+            ~component() JPanel
+            ~showVoices(states : List&lt;Timeline.VoiceState&gt;)
+            ~setConfigurationEditing(editable : boolean)
+            ~setText(text : String)
+            ~getText() String
+            ~enableEditing()
+            ~disableEditing()
+            ~highlight(offsets : List&lt;Integer&gt;)
+        }
+        class VoicesPanel {
+            -WIDTH : int = 310 #123;readOnly#125;$
+            -panel : JPanel #123;readOnly#125;
+            -blocks : JPanel #123;readOnly#125;
+            -voices : List&lt;VoicesPanel.VoiceBlock&gt; #123;readOnly#125;
+            -voiceIndices : List&lt;Integer&gt;
+            -presenter : MainPresenter #123;readOnly#125;
+            -editable : boolean = true
+            -updating : boolean
+            ~VoicesPanel(presenter : MainPresenter)
+            ~component() JPanel
+            ~show(states : List&lt;Timeline.VoiceState&gt;)
+            ~setEditable(editable : boolean)
+        }
+        class VoiceBlock["VoicesPanel.VoiceBlock"] {
+            -panel : JPanel #123;readOnly#125;
+            -status : JLabel #123;readOnly#125;
+            -instrument : JComboBox&lt;String&gt; #123;readOnly#125;
+            -volume : JSpinner #123;readOnly#125;
+            -octave : JSpinner #123;readOnly#125;
+            -VoiceBlock(index : int)
+            -show(state : Timeline.VoiceState)
+            -setEditable(editable : boolean)
+        }
+    }
+
+    namespace Reproducao["Controles de reprodução"] {
+        class PlaybackBar {
+            -PROGRESS_MAX : int = 1000 #123;readOnly#125;$
+            -PLAY : String = "▶" #123;readOnly#125;$
+            -PAUSE : String = "❚❚" #123;readOnly#125;$
+            -panel : JPanel #123;readOnly#125;
+            -progress : JSlider #123;readOnly#125;
+            -volume : JSlider #123;readOnly#125;
+            -octaveShiftLabel : JLabel #123;readOnly#125;
+            -bpmLabel : JLabel #123;readOnly#125;
+            -playButton : JButton #123;readOnly#125;
+            -settingButtons : List&lt;JButton&gt; #123;readOnly#125;
+            -updating : boolean
+            ~PlaybackBar(presenter : MainPresenter)
+            ~component() JPanel
+            ~showSettings(octaveShift : int, bpm : int, volumeValue : int)
+            ~showPlayButton()
+            ~showPauseButton()
+            ~showProgress(permille : int)
+            ~setConfigurationEditing(editable : boolean)
+            -settingButton(text : String, tooltip : String, action : Runnable) JButton
+            -valueBox() JLabel$
+            -box(title : String, value : int) String$
+        }
+    }
+
+    namespace Servicos["Serviços do backend"] {
+        class MusicLibrary
+        class Player
+    }
+
+    namespace Dados["Música e timeline"] {
+        class Music
+        class Timeline
+        class TimelineVoiceState["Timeline.VoiceState"]
+        class TimelineStatus["Timeline.Status"]
+    }
+
+    namespace Configuracao["Configuração do backend"] {
+        class PlayerConfig
+        class VoiceConfig
+        class Instrument
+    }
+
+    namespace Erros["Erros do backend"] {
+        class TtmException
+    }
+
+    App ..> MainWindow : open
+    App ..> MainPresenter : cria
+    MainView <|.. MainWindow
+    MainWindow "1" *-- "1" StartPanel
+    MainWindow "1" *-- "1" MusicListPanel : musicList
+    MainWindow "1" *-- "1" EditorPanel : editor
+    MainWindow "1" *-- "1" PlaybackBar : playbackBar
+    EditorPanel "1" *-- "1" VoicesPanel : voices
+    VoicesPanel "1" *-- "0..*" VoiceBlock : voices
+    MainPresenter <.. MainWindow : eventos e timer
+    MainPresenter <.. StartPanel : criar e importar
+    MainPresenter <.. MusicListPanel : eventos da biblioteca
+    MainPresenter <.. EditorPanel : salvar e alterar texto
+    MainPresenter <.. PlaybackBar : reprodução e ajustes
+    MainPresenter "1" <-- "0..*" VoicesPanel : presenter
+    MainPresenter <.. VoiceBlock : ajustes por voz
+    MainView "0..1" <-- "0..1" MainPresenter : view
+    MainPresenter --> "1" PlaybackState : state
+    MusicLibrary "1" <-- "0..*" MainPresenter : library
+    Player "1" <-- "0..*" MainPresenter : player
+    Music "0..1" <-- MainPresenter : current
+    Timeline "1" <-- MainPresenter : timeline
+    PlayerConfig "1" --* "1" MainPresenter : defaultSettings
+    PlayerConfig "0..*" --* "1" MainPresenter : musicSettings
+    VoiceConfig <.. MainPresenter : ajustes por voz
+    TimelineVoiceState <.. MainPresenter : estados apresentados
+    TimelineStatus <.. MainPresenter
+    TtmException <.. MainPresenter : trata
+    Music <.. MainView
+    TimelineVoiceState <.. MainView
+    Music "0..*" <-- MusicListPanel : model e list
+    PlayerConfig <.. PlaybackBar : limites de volume
+    TimelineVoiceState <.. VoicesPanel : show
+    TimelineVoiceState <.. VoiceBlock : show
+    Instrument <.. VoiceBlock : catálogo MIDI
+    VoiceConfig <.. VoiceBlock : perfil e limites
+    PlayerConfig <.. VoiceBlock : limites de volume

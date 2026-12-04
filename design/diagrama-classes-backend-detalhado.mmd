@@ -1,0 +1,570 @@
+---
+title: TTM — Classes do Backend (detalhado)
+config:
+  theme: neutral
+  layout: elk
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+  class:
+    hideEmptyMembersBox: true
+    nodeSpacing: 40
+    rankSpacing: 70
+---
+%% UML 2.5.1: propriedades (9.5.4), operações (9.6.4), interfaces (10.4.4) e enums (10.5.4).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% Atributos, constantes, construtores e métodos declarados, incluindo privados.
+%% Records incluem construtor canônico, acessores e equals/hashCode/toString gerados.
+%% Enums incluem values/valueOf gerados; atributos finais usam {readOnly}.
+%% Tipos genéricos usam templates UML; membros estáticos são sublinhados.
+%% Auxiliares omitidos: JFugueTokenFactory, Interpretation.NoteMatch e classes anônimas.
+%% Classes externas e classes da outra camada são apenas referências de contexto.
+%% Caixas são agrupamentos funcionais, não uma cópia dos pacotes Java.
+classDiagram
+    direction TB
+
+    namespace Entrada["Inicialização"] {
+        class App {
+            -App()
+            ~main()$
+        }
+    }
+
+    namespace Aplicacao["Aplicação"] {
+        class MusicLibrary {
+            -TEXT_EXTENSION : String = ".txt" #123;readOnly#125;$
+            -SHORT_ID_LENGTH : int = 4 #123;readOnly#125;$
+            -repository : MusicRepository #123;readOnly#125;
+            +MusicLibrary(repository : MusicRepository)
+            +listAll() List&lt;Music&gt;
+            +create(name : String) Music
+            +importFile(source : Path) Music
+            +saveContent(music : Music, content : String)
+            +rename(music : Music, newName : String)
+            +delete(music : Music)
+            -requireName(name : String) String$
+            -nameFromFile(source : Path) String$
+            -getByPath(path : Path) Music[0..1]$
+            -defaultName(id : String) String$
+        }
+        class Player {
+            -interpreter : Interpreter #123;readOnly#125;
+            -audioEngine : AudioEngine #123;readOnly#125;
+            +Player(interpreter : Interpreter, audioEngine : AudioEngine)
+            +play(music : Music) Timeline
+            +pause()
+            +resume()
+            +stop()
+            +seek(tick : int)
+            +getTickPosition() long
+            +getTickLength() long
+            +isActive() boolean
+            +configure(config : PlayerConfig)
+            +export(music : Music, targetPath : Path) Path
+            +export(music : Music, targetPath : Path, config : PlayerConfig) Path
+            +getPlayerConfig() PlayerConfig
+        }
+    }
+
+    namespace Persistencia["Persistência"] {
+        class MusicRepository {
+            <<interface>>
+            +newMusic() Music*
+            +save(music : Music) Music*
+            +getById(id : String) Music[0..1]*
+            +findAll() List&lt;Music&gt;*
+            +deleteById(id : String)*
+        }
+        class FileMusicRepository {
+            -FILE_EXTENSION : String = ".txt" #123;readOnly#125;$
+            -METADATA_FILE : String = "metadata.properties" #123;readOnly#125;$
+            -METADATA_COMMENT : String = "Nome de cada musica, indexado pelo id" #123;readOnly#125;$
+            -SOURCE_KEY_PREFIX : String = "source." #123;readOnly#125;$
+            -SHORT_ID_LENGTH : int = 4 #123;readOnly#125;$
+            -baseDir : Path #123;readOnly#125;
+            +FileMusicRepository(directoryPath : String)
+            +newMusic() Music
+            +save(music : Music) Music
+            +getById(id : String) Music[0..1]
+            -readLibraryMusic(path : Path) Music[0..1]
+            -readMusic(path : Path) Music[0..1]$
+            +findAll() List&lt;Music&gt;
+            +deleteById(id : String)
+            -loadMetadata() Properties
+            -storeMetadata(metadata : Properties)
+            -overwriteSource(music : Music)$
+            -restoreName(music : Music, metadata : Properties)$
+            -storeSourcePath(metadata : Properties, music : Music)$
+            -sourceKey(id : String) String$
+            -defaultName(id : String) String$
+        }
+        class Music {
+            -id : String
+            -name : String
+            -content : String
+            -sourcePath : Path[0..1]
+            -hasRecording : boolean
+            +Music()
+            +Music(id : String, name : String, content : String)
+            +getId() String
+            +setId(id : String)
+            +getName() String
+            +setName(name : String)
+            +getContent() String
+            +setContent(content : String)
+            +getSourcePath() Path[0..1]
+            +setSourcePath(sourcePath : Path)
+            +hasRecording() boolean
+            +markAsRecorded()
+            +equals(obj : Object) boolean
+            +hashCode() int
+        }
+    }
+
+    namespace Dominio["Domínio musical"] {
+        namespace Interpretacao["Interpretação"] {
+            class Interpreter {
+                -mapper : DomainMapper #123;readOnly#125;
+                -playerConfig : PlayerConfig
+                +Interpreter(mapper : DomainMapper, playerConfig : PlayerConfig)
+                +configure(config : PlayerConfig)
+                +getPlayerConfig() PlayerConfig
+                +compile(text : String, config : PlayerConfig) Interpreter.Result
+            }
+            class Interpretation {
+                -DELAY_PATTERN : Pattern #123;readOnly#125;$
+                -WINDOWS_NEWLINE : String = "\r\n" #123;readOnly#125;$
+                -SPACE : String = " " #123;readOnly#125;$
+                -MAX_DELAY_BEATS : int = 10000 #123;readOnly#125;$
+                -mapper : DomainMapper #123;readOnly#125;
+                -settings : PlayerConfig #123;readOnly#125;
+                -initialBpm : int #123;readOnly#125;
+                -pattern : StringBuilder #123;readOnly#125;
+                -tracks : List&lt;Timeline.Track&gt; #123;readOnly#125;
+                -tempos : List&lt;Timeline.TempoChange&gt; #123;readOnly#125;
+                -events : List&lt;Timeline.Event&gt;
+                -changes : List&lt;Timeline.VoiceChange&gt;
+                -lineStart : int
+                -charOffset : int
+                -beat : double
+                ~Interpretation(mapper : DomainMapper, settings : PlayerConfig)
+                ~compile(text : String) Interpreter.Result
+                -processVoiceLine(rawLine : String, voiceIndex : int, settings : PlayerConfig)
+                -delayBeats(value : String) int$
+                -processLineCharacters(line : String, settings : PlayerConfig, voiceConfig : VoiceConfig, firstOffset : int)
+                -tryProcessStructuredNote(remainder : String, settings : PlayerConfig, voiceConfig : VoiceConfig) Interpretation.NoteMatch[0..1]
+                -executeCommandToken(token : String, settings : PlayerConfig, voiceConfig : VoiceConfig) SoundToken[0..1]
+                -processSingleCharacter(ch : char, settings : PlayerConfig, voiceConfig : VoiceConfig, lastNoteToken : SoundToken)
+                -isLowercaseNoteRest(ch : char) boolean$
+                -tryExecuteMappedCommand(ch : char, settings : PlayerConfig, voiceConfig : VoiceConfig) boolean
+                -emitFallbackToken(lastNoteToken : SoundToken)
+                -appendToken(soundToken : SoundToken)
+            }
+            class DomainMapper {
+                -NOTE_PATTERN : Pattern #123;readOnly#125;$
+                -table : Map&lt;String, Command&gt; #123;readOnly#125;
+                +DomainMapper(table : Map&lt;String, Command&gt;)
+                +defaults() DomainMapper$
+                -registerNotes(map : Map&lt;String, Command&gt;)$
+                -registerControls(map : Map&lt;String, Command&gt;)$
+                -registerInstruments(map : Map&lt;String, Command&gt;)$
+                -registerDigits(map : Map&lt;String, Command&gt;)$
+                +matchNoteToken(input : String) String[0..1]$
+                +toDomain(c : String) Command[0..1]
+                +supports(c : String) boolean
+            }
+            class InterpreterResult["Interpreter.Result"] {
+                -pattern : String #123;readOnly#125;
+                -timeline : Timeline #123;readOnly#125;
+                +Result(pattern : String, timeline : Timeline)
+                +pattern() String
+                +timeline() Timeline
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+        }
+
+        namespace Configuracao["Configuração"] {
+            class PlayerConfig {
+                +DEFAULT_BPM : int = 120 #123;readOnly#125;$
+                +MIN_BPM : int = 20 #123;readOnly#125;$
+                +MAX_BPM : int = 300 #123;readOnly#125;$
+                +BPM_DELTA : int = 10 #123;readOnly#125;$
+                +DEFAULT_VOLUME : int = 100 #123;readOnly#125;$
+                +MIN_VOLUME : int = 0 #123;readOnly#125;$
+                +MAX_VOLUME : int = 127 #123;readOnly#125;$
+                +DEFAULT_OCTAVE_SHIFT : int = 0 #123;readOnly#125;$
+                +MIN_OCTAVE_SHIFT : int = -6 #123;readOnly#125;$
+                +MAX_OCTAVE_SHIFT : int = 3 #123;readOnly#125;$
+                -octaveShift : int
+                -globalVolume : int
+                -globalBpm : int
+                -voices : Map&lt;Integer, VoiceConfig&gt; #123;readOnly#125;
+                +PlayerConfig(octaveShift : int, globalVolume : int, globalBpm : int)
+                +PlayerConfig(source : PlayerConfig)
+                +getVoiceConfig(voiceIndex : int) VoiceConfig
+                +setVoiceConfig(voiceIndex : int, config : VoiceConfig)
+                +defaults() PlayerConfig$
+                +getOctaveShift() int
+                +setOctaveShift(octaveShift : int)
+                +getGlobalVolume() int
+                +setGlobalVolume(globalVolume : int)
+                +getGlobalBpm() int
+                +setGlobalBpm(globalBpm : int)
+                +increaseBpm(delta : int)
+                +decreaseBpm(delta : int)
+                +equals(obj : Object) boolean
+                +hashCode() int
+            }
+            class VoiceConfig {
+                +MIN_OCTAVE : int = 0 #123;readOnly#125;$
+                +MAX_OCTAVE : int = 9 #123;readOnly#125;$
+                -MIN_INSTRUMENT : int = 0 #123;readOnly#125;$
+                -MAX_INSTRUMENT : int = 127 #123;readOnly#125;$
+                -voice : Voice #123;readOnly#125;
+                -instrument : int
+                -octave : int
+                -volume : int
+                -VoiceConfig(voice : Voice)
+                +VoiceConfig(source : VoiceConfig)
+                +defaults(voiceIndex : int) VoiceConfig$
+                +forVoice(voiceIndex : int, playerConfig : PlayerConfig) VoiceConfig$
+                +getInstrument() int
+                +getVoice() Voice
+                +setInstrument(instrument : int)
+                +getOctave() int
+                +setOctave(octave : int)
+                +getVolume() int
+                +setVolume(volume : int)
+                +increaseOctaveRelative()
+                +decreaseOctaveRelative()
+                +doubleVolume()
+                +equals(obj : Object) boolean
+                +hashCode() int
+            }
+            class Voice {
+                <<enumeration>>
+                SOPRANO
+                ALTO
+                TENOR
+                BASS
+                -VOICES : Voice[0..*] #123;readOnly#125;$
+                -baseOctave : int #123;readOnly#125;
+                -baseVolume : int #123;readOnly#125;
+                -instrument : Instrument #123;readOnly#125;
+                -Voice(baseOctave : int, baseVolume : int, instrument : Instrument)
+                ~forIndex(voiceIndex : int) Voice$
+                +getBaseOctave() int
+                +getBaseVolume() int
+                +getInstrument() Instrument
+                +values() Voice[0..*]$
+                +valueOf(name : String) Voice$
+            }
+            class Instrument {
+                <<enumeration>>
+                PIANO
+                HARPSICHORD
+                TUBULAR_BELLS
+                CHURCH_ORGAN
+                BANDONEON
+                BASSOON
+                BAGPIPE
+                AGOGO
+                -PROGRAM_COUNT : int = 128 #123;readOnly#125;$
+                -GENERAL_MIDI_INSTRUMENTS : Map&lt;Integer, String&gt; #123;readOnly#125;$
+                -program : int #123;readOnly#125;
+                -Instrument(program : int)
+                +getProgram() int
+                +getName() String
+                +getGeneralMidiInstruments() Map&lt;Integer, String&gt;$
+                -loadCatalog() Map&lt;Integer, String&gt;$
+                +values() Instrument[0..*]$
+                +valueOf(name : String) Instrument$
+            }
+        }
+
+        namespace Comandos["Comandos musicais"] {
+            class Command {
+                <<interface>>
+                +execute(playerConfig : PlayerConfig, voiceConfig : VoiceConfig) SoundToken[0..1]*
+            }
+            class Note {
+                -cmd : String #123;readOnly#125;
+                -duration : MusicalDuration[0..1] #123;readOnly#125;
+                +Note(cmd : String, duration : MusicalDuration)
+                +Note(cmd : String)
+                +cmd() String
+                +duration() MusicalDuration[0..1]
+                +execute(playerConfig : PlayerConfig, voiceConfig : VoiceConfig) SoundToken
+                -buildJfugueToken(jfugueNote : String, duration : MusicalDuration, voiceConfig : VoiceConfig) String$
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class ConfigUpdate {
+                -updateAction : BiFunction&lt;PlayerConfig, VoiceConfig, String&gt; #123;readOnly#125;
+                +ConfigUpdate(updateAction : BiFunction&lt;PlayerConfig, VoiceConfig, String&gt;)
+                +execute(playerConfig : PlayerConfig, voiceConfig : VoiceConfig) SoundToken[0..1]
+            }
+            class SoundToken {
+                -token : String #123;readOnly#125;
+                -duration : MusicalDuration[0..1] #123;readOnly#125;
+                +EMPTY : SoundToken #123;readOnly#125;$
+                +SoundToken(token : String, duration : MusicalDuration)
+                +of(token : String) SoundToken$
+                +of(token : String, duration : MusicalDuration) SoundToken$
+                +rest() SoundToken$
+                +isSound() boolean
+                +token() String
+                +duration() MusicalDuration[0..1]
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class MusicalDuration {
+                <<enumeration>>
+                WHOLE_NOTE
+                HALF_NOTE
+                QUARTER_NOTE
+                EIGHTH_NOTE
+                SIXTEENTH_NOTE
+                THIRTY_SECOND
+                SIXTY_FOURTH
+                -WHOLE_NOTE_BEATS : double = 4.0 #123;readOnly#125;$
+                -id : int #123;readOnly#125;
+                -jfugueToken : String #123;readOnly#125;
+                -MusicalDuration(id : int, jfugueToken : String)
+                +getId() int
+                +getJfugueToken() String
+                +getBeats() double
+                +fromId(id : int) MusicalDuration$
+                +values() MusicalDuration[0..*]$
+                +valueOf(name : String) MusicalDuration$
+            }
+        }
+
+        namespace Temporal["Linha do tempo"] {
+            class Timeline {
+                -voices : List&lt;Timeline.Track&gt; #123;readOnly#125;
+                -tempos : List&lt;Timeline.TempoChange&gt; #123;readOnly#125;
+                -length : double #123;readOnly#125;
+                -initialBpm : int #123;readOnly#125;
+                +Timeline(voices : List&lt;List&lt;Timeline.Event&gt;&gt;)
+                +Timeline(voices : List&lt;Timeline.Track&gt;, initialBpm : int, tempos : List&lt;Timeline.TempoChange&gt;)
+                +voices() List&lt;Timeline.Track&gt;
+                +length() double
+                +voicesAt(fraction : double) List&lt;Timeline.VoiceState&gt;
+                +bpmAt(fraction : double) int
+                +offsetsAt(fraction : double) List&lt;Integer&gt;
+                -beatAt(fraction : double) double
+            }
+            class TimelineTrack["Timeline.Track"] {
+                -index : int #123;readOnly#125;
+                -events : List&lt;Timeline.Event&gt; #123;readOnly#125;
+                -changes : List&lt;Timeline.VoiceChange&gt; #123;readOnly#125;
+                -entry : double #123;readOnly#125;
+                +Track(index : int, events : List&lt;Timeline.Event&gt;, changes : List&lt;Timeline.VoiceChange&gt;, entry : double)
+                -stateAt(beat : double) Timeline.VoiceState
+                +index() int
+                +events() List&lt;Timeline.Event&gt;
+                +changes() List&lt;Timeline.VoiceChange&gt;
+                +entry() double
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class TimelineEvent["Timeline.Event"] {
+                -offset : int #123;readOnly#125;
+                -start : double #123;readOnly#125;
+                -end : double #123;readOnly#125;
+                +Event(offset : int, start : double, end : double)
+                +offset() int
+                +start() double
+                +end() double
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class TimelineVoiceChange["Timeline.VoiceChange"] {
+                -beat : double #123;readOnly#125;
+                -instrument : int #123;readOnly#125;
+                -volume : int #123;readOnly#125;
+                -octave : int #123;readOnly#125;
+                +VoiceChange(beat : double, instrument : int, volume : int, octave : int)
+                +at(beat : double, config : VoiceConfig) Timeline.VoiceChange$
+                +beat() double
+                +instrument() int
+                +volume() int
+                +octave() int
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class TimelineTempoChange["Timeline.TempoChange"] {
+                -beat : double #123;readOnly#125;
+                -bpm : int #123;readOnly#125;
+                +TempoChange(beat : double, bpm : int)
+                +beat() double
+                +bpm() int
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class TimelineVoiceState["Timeline.VoiceState"] {
+                -index : int #123;readOnly#125;
+                -instrument : int #123;readOnly#125;
+                -volume : int #123;readOnly#125;
+                -octave : int #123;readOnly#125;
+                -status : Timeline.Status #123;readOnly#125;
+                +VoiceState(index : int, instrument : int, volume : int, octave : int, status : Timeline.Status)
+                +index() int
+                +instrument() int
+                +volume() int
+                +octave() int
+                +status() Timeline.Status
+                +equals(obj : Object) boolean
+                +hashCode() int
+                +toString() String
+            }
+            class TimelineStatus["Timeline.Status"] {
+                <<enumeration>>
+                STOPPED
+                WAITING
+                PLAYING
+                PAUSED
+                FINISHED
+                +values() Timeline.Status[0..*]$
+                +valueOf(name : String) Timeline.Status$
+            }
+        }
+    }
+
+    namespace Audio["Áudio"] {
+        class AudioEngine {
+            <<interface>>
+            +play(pattern : String)*
+            +pause()*
+            +resume()*
+            +stop()*
+            +exportMidi(patternStr : String, targetPath : Path)*
+            +seek(index : int)*
+            +getTickPosition() long*
+            +getTickLength() long*
+            +isActive() boolean*
+        }
+        class JFuguePlayer {
+            -managedPlayer : ManagedPlayer #123;readOnly#125;
+            +JFuguePlayer()
+            +JFuguePlayer(player : org.jfugue.player.Player)
+            +play(pattern : String)
+            +pause()
+            +resume()
+            +stop()
+            +exportMidi(patternStr : String, targetPath : Path)
+            +seek(index : int)
+            +getTickPosition() long
+            +getTickLength() long
+            +isActive() boolean
+            -toSequence(pattern : String) Sequence$
+            -createPlayer() org.jfugue.player.Player$
+        }
+    }
+
+    namespace Erros["Erros"] {
+        class TtmException {
+            -code : ErrorCode #123;readOnly#125;
+            +TtmException(code : ErrorCode, message : String)
+            +TtmException(code : ErrorCode, message : String, cause : Throwable)
+            +getCode() ErrorCode
+        }
+        class ErrorCode {
+            <<enumeration>>
+            INVALID_INPUT
+            INVALID_CHARACTER
+            MUSIC_NOT_FOUND
+            INVALID_PLAYBACK_CONFIG
+            PERSISTENCE_FAILURE
+            AUDIO_UNAVAILABLE
+            +values() ErrorCode[0..*]$
+            +valueOf(name : String) ErrorCode$
+        }
+    }
+
+    namespace Contexto["Referências do frontend e do Java"] {
+        class MainPresenter
+        class MainWindow
+        class RuntimeException["java.lang.RuntimeException"]
+    }
+
+    App ..> FileMusicRepository : cria
+    App ..> MusicLibrary : cria
+    App ..> DomainMapper : defaults
+    App ..> PlayerConfig : defaults
+    App ..> Interpreter : cria
+    App ..> JFuguePlayer : cria
+    App ..> Player : cria
+    App ..> MainPresenter : cria
+    App ..> MainWindow : open
+    MusicLibrary "0..*" --> "1" MusicRepository : repository
+    MusicRepository <|.. FileMusicRepository
+    MusicRepository ..> Music
+    MusicLibrary ..> Music
+    Player "0..*" --> "1" Interpreter : interpreter
+    Player "0..*" --> "1" AudioEngine : audioEngine
+    Player ..> Music
+    Player ..> PlayerConfig
+    Player ..> Timeline : retorna
+    AudioEngine <|.. JFuguePlayer
+    Interpreter "0..*" --> "1" DomainMapper : mapper
+    Interpreter "1" *-- "1" PlayerConfig : playerConfig
+    Interpreter ..> Interpretation : cria por compilação
+    Interpreter ..> InterpreterResult : retorna
+    Interpretation "0..*" --> "1" DomainMapper : mapper
+    Interpretation "0..*" --> "1" PlayerConfig : settings
+    Interpretation ..> VoiceConfig : cria por linha
+    Interpretation ..> Command : executa
+    Interpretation ..> SoundToken
+    Interpretation ..> InterpreterResult : retorna
+    Interpretation ..> Timeline : cria
+    Interpretation --> "0..*" TimelineTrack : tracks
+    Interpretation --> "0..*" TimelineTempoChange : tempos
+    Interpretation --> "0..*" TimelineEvent : events
+    Interpretation --> "0..*" TimelineVoiceChange : changes
+    Timeline "1" <-- "0..*" InterpreterResult : timeline
+    DomainMapper "0..*" --> "0..*" Command : table
+    DomainMapper ..> Note : cria
+    DomainMapper ..> ConfigUpdate : cria
+    DomainMapper ..> MusicalDuration
+    DomainMapper ..> Instrument
+    Command <|.. Note
+    Command <|.. ConfigUpdate
+    Command ..> PlayerConfig
+    Command ..> VoiceConfig
+    Command ..> SoundToken
+    Note "0..*" --> "0..1" MusicalDuration : duration
+    SoundToken "0..*" --> "0..1" MusicalDuration : duration
+    PlayerConfig "1" *-- "0..*" VoiceConfig : voices
+    VoiceConfig "0..*" --> "1" Voice : voice
+    VoiceConfig ..> PlayerConfig : configuração inicial
+    Voice "0..*" --> "1" Instrument : instrument
+    Timeline "0..*" --> "0..*" TimelineTrack : voices
+    Timeline "0..*" --> "0..*" TimelineTempoChange : tempos
+    TimelineTrack "0..*" --> "0..*" TimelineEvent : events
+    TimelineTrack "0..*" --> "0..*" TimelineVoiceChange : changes
+    TimelineTrack ..> TimelineVoiceState : stateAt
+    Timeline ..> TimelineVoiceState : voicesAt
+    TimelineVoiceState "0..*" --> "1" TimelineStatus : status
+    TimelineVoiceChange ..> VoiceConfig : captura valores
+    TtmException "0..*" --> "1" ErrorCode : code
+    RuntimeException <|-- TtmException
+    MusicLibrary ..> TtmException : lança
+    FileMusicRepository ..> TtmException : lança
+    Player ..> TtmException : lança
+    Interpreter ..> TtmException : lança
+    Interpretation ..> TtmException : lança
+    JFuguePlayer ..> TtmException : lança
+
+    note for MusicLibrary "getByPath declara TtmException."
+    note for AudioEngine "exportMidi declara IOException."
+    note for JFuguePlayer "exportMidi declara IOException."
+    note for FileMusicRepository "readMusic, loadMetadata, storeMetadata e overwriteSource declaram IOException."
