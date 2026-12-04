@@ -1,0 +1,95 @@
+---
+title: TTM — Classes do Frontend
+config:
+  theme: neutral
+  layout: elk
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+  class:
+    hideEmptyMembersBox: true
+    nodeSpacing: 30
+    rankSpacing: 60
+---
+%% UML 2.5.1: propriedades (9.5.4), operações (9.6.4) e interfaces (10.4.4).
+%% https://www.omg.org/spec/UML/2.5.1/PDF
+%% Visão simplificada do MVP; widgets, tema e classes internas omitidos.
+%% Caixas funcionais e ordem de declaração organizam as camadas de dependência.
+classDiagram
+    direction TB
+
+    namespace InterfaceSwing["Interface Swing"] {
+        class MainWindow {
+            +open(presenter : MainPresenter)$
+        }
+        class StartPanel {
+            ~component() JPanel
+        }
+        class MusicListPanel {
+            ~show(musics : Music[0..*], selected : Music[0..1])
+        }
+        class EditorPanel {
+            ~setText(text : String)
+            ~getText() String
+            ~highlight(offsets : Integer[0..*])
+        }
+        class VoicesPanel {
+            ~show(states : Timeline.VoiceState[0..*])
+            ~setEditable(editable : boolean)
+        }
+        class PlaybackBar {
+            ~showSettings(octaveShift : int, bpm : int, volumeValue : int)
+            ~showProgress(permille : int)
+        }
+        class FileDialogs {
+            ~open(parent : Component) Path[0..1]$
+            ~save(parent : Component, name : String) Path[0..1]$
+        }
+    }
+
+    namespace Apresentacao["Apresentação MVP"] {
+        class MainPresenter {
+            -current : Music[0..1]
+            -timeline : Timeline
+            +attach(mainView : MainView)
+            +onTypeText()
+            +onUpload()
+            +onSave()
+            +onPlayPause()
+            +onStop()
+            +onExport(music : Music)
+            +onTick()
+        }
+        class MainView {
+            <<interface>>
+            +showMusics(musics : Music[0..*], selected : Music[0..1])
+            +showEditor(music : Music)
+            +editorText() String
+            +showSettings(octaveShift : int, bpm : int, volume : int)
+            +showVoices(voices : Timeline.VoiceState[0..*])
+            +showProgress(permille : int)
+            +highlight(offsets : Integer[0..*])
+            +showError(message : String)
+        }
+    }
+
+    namespace Backend["Backend"] {
+        class MusicLibrary
+        class Player
+    }
+
+    MainWindow ..|> MainView
+    MainPresenter "0..1" --> "0..1" MainView : view
+    MainPresenter "0..*" --> "1" MusicLibrary : library
+    MainPresenter "0..*" --> "1" Player : player
+    MainWindow "1" *-- "1" StartPanel
+    MainWindow "1" *-- "1" MusicListPanel : musicList
+    MainWindow "1" *-- "1" EditorPanel : editor
+    MainWindow "1" *-- "1" PlaybackBar : playbackBar
+    EditorPanel "1" *-- "1" VoicesPanel : voices
+    MainWindow ..> MainPresenter
+    StartPanel ..> MainPresenter
+    MusicListPanel ..> MainPresenter
+    EditorPanel ..> MainPresenter
+    PlaybackBar ..> MainPresenter
+    VoicesPanel "0..*" --> "1" MainPresenter : presenter
+    MainWindow ..> FileDialogs
