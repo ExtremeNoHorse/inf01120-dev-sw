@@ -106,7 +106,7 @@ Todas rodam no CI e podem rodar localmente. Ordem de execução em `mvn verify`:
 Além delas, no CI:
 - **GitHub Actions** roda tudo acima em cada push e PR para `main`.
 - **Pre-commit hook** roda Spotless + Checkstyle nos `.java` staged.
-- **Javadoc → GitHub Pages**: último estágio do CI, só em push na `main`. Gera a API doc (`mvn javadoc:javadoc`) e publica em https://extremenohorse.github.io/inf01120-dev-sw/. Também pode ser disparado manualmente em *Actions → Javadoc (GitHub Pages) → Run workflow*.
+- **Javadoc → GitHub Pages**: último estágio do CI, só em push na `main`. Gera a API doc (`mvn javadoc:javadoc`), sobrescreve a branch `pages` com o site gerado e o GitHub Pages serve em https://extremenohorse.github.io/inf01120-dev-sw/. Também pode ser disparado manualmente em *Actions → Javadoc (GitHub Pages) → Run workflow*.
 
 ### 2.1. Comandos comuns
 

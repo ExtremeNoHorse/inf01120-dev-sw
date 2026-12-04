@@ -1,6 +1,7 @@
 name: Javadoc (GitHub Pages)
 
-# Gera a API doc com o maven-javadoc-plugin e publica no GitHub Pages.
+# Gera a API doc com o maven-javadoc-plugin e publica na branch `pages`,
+# de onde o GitHub Pages serve o site (Settings → Pages → Deploy from a branch → pages / root).
 # - workflow_dispatch: deploy manual pela aba Actions ("Run workflow").
 # - workflow_call: chamado como último estágio do CI (ci.yml) em push na main.
 on:
@@ -8,13 +9,15 @@ on:
   workflow_call:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
+
+concurrency:
+  group: javadoc-pages
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Gerar Javadoc
+  deploy:
+    name: Gerar Javadoc e publicar na branch pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do repositório
@@ -38,25 +41,18 @@ jobs:
           fi
           echo "dir=$(dirname "$index")" >> "$GITHUB_OUTPUT"
 
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Enviar artefato do Pages
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: ${{ steps.javadoc.outputs.dir }}
-
-  deploy:
-    name: Deploy no GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publicar na branch pages
+        env:
+          DOCS_DIR: ${{ steps.javadoc.outputs.dir }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$DOCS_DIR"
+          # .nojekyll: o Pages serve os arquivos como estão, sem passar pelo Jekyll.
+          touch .nojekyll
+          git init -q -b pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "deploy javadoc de ${GITHUB_SHA}"
+          # A branch pages só guarda o site gerado: cada deploy a substitui por inteiro.
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pages
