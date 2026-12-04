@@ -1,0 +1,62 @@
+name: Javadoc (GitHub Pages)
+
+# Gera a API doc com o maven-javadoc-plugin e publica no GitHub Pages.
+# - workflow_dispatch: deploy manual pela aba Actions ("Run workflow").
+# - workflow_call: chamado como último estágio do CI (ci.yml) em push na main.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Gerar Javadoc
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v5
+
+      - name: Configurar JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Gerar Javadoc
+        id: javadoc
+        run: |
+          mvn -B javadoc:javadoc
+          index=$(find target -path '*apidocs/index.html' | head -n 1)
+          if [ -z "$index" ]; then
+            echo "::error::index.html do Javadoc não encontrado em target/"
+            exit 1
+          fi
+          echo "dir=$(dirname "$index")" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar artefato do Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ steps.javadoc.outputs.dir }}
+
+  deploy:
+    name: Deploy no GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
